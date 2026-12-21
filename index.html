@@ -1,1056 +1,354 @@
-<!doctype html>
-<html lang="zh-Hant">
+<!DOCTYPE html>
+<html lang="zh-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="C802 IV Surface 形狀合理性與無套利啟發式檢核、修復及研究實證展示">
-<title>C802｜IV Surface 形狀檢核、修復與研究架構</title>
-<style>
-:root{--bg:#fff;--fg:#111;--muted:#555;--line:#ccc;--soft:#f5f5f5}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif}
-a{color:var(--fg)}
-code,pre,.mono{font-family:Consolas,"Cascadia Code",monospace;font-size:13px}
-pre{background:#fafafa;border:1px solid var(--line);padding:10px 12px;overflow:auto;white-space:pre-wrap;margin:8px 0}
-header{border-bottom:2px solid var(--fg);padding:14px 20px 0;max-width:1180px;margin:0 auto}
-header h1{font-size:20px;margin:0 0 4px}
-header p{margin:0 0 12px;color:var(--muted);font-size:13px}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{padding:7px 14px;border:1px solid var(--line);border-bottom:0;text-decoration:none;font-size:14px;background:var(--soft)}
-nav a[aria-current="page"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
-main{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
-footer{max-width:1180px;margin:0 auto;padding:14px 20px 28px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h2{font-size:17px;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-h3{font-size:15px;margin:14px 0 6px}
-p{margin:0 0 10px}
-button,select{font:inherit;font-size:13px;padding:5px 11px;border:1px solid var(--fg);background:var(--bg);color:var(--fg);cursor:pointer}
-button:hover{background:var(--soft)}
-button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-button:disabled{opacity:.35;cursor:default}
-input[type="range"]{width:100%;accent-color:var(--fg);cursor:pointer}
-label{font-size:13px;color:var(--muted)}
-.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.note{font-size:13px;color:var(--muted);margin:6px 0 12px}
-.box{border:1px solid var(--line);padding:14px;margin:12px 0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.grid-main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin-top:8px;padding-top:10px;gap:8px}
-.metrics div{border-right:1px solid #e5e5e5;padding-right:8px}
-.metrics div:last-child{border-right:0}
-.metrics b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-.metrics span{font-size:12px;color:var(--muted)}
-.canvas-wrap{position:relative;height:390px;border:1px solid #e5e5e5;margin:8px 0}
-.canvas-wrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
-.canvas-wrap canvas.dragging{cursor:grabbing}
-.cam{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
-.legend span{display:inline-flex;align-items:center;gap:5px}
-.kv{margin:10px 0;font-size:13px}
-.kv div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
-.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
-.big-val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 8px}
-.status{border-left:3px solid var(--fg);background:var(--soft);padding:8px 10px;font-size:13px;margin:10px 0}
-table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
-th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left;font-variant-numeric:tabular-nums}
-thead th{border-top:2px solid var(--fg);border-bottom:1px solid var(--fg);font-weight:600}
-.tbl-scroll{overflow-x:auto}
-.mat{border-collapse:separate;border-spacing:2px;table-layout:fixed;min-width:720px}
-.mat th,.mat td{border:0;padding:0;text-align:center}
-.mat th{font-size:12px;font-weight:600;padding:4px 2px;color:var(--muted)}
-.mat th.sel{color:var(--fg);text-decoration:underline}
-.mat button{width:100%;height:31px;padding:0;border:1px solid #d4d4d4;font-size:12px;font-variant-numeric:tabular-nums;position:relative;background:#fff;color:#111}
-.mat button.out{background:#f7f7f7;color:#aaa;border-color:#eee;cursor:default}
-.mat button.nan{background:repeating-linear-gradient(135deg,#fff,#fff 4px,#eaeaea 4px,#eaeaea 5px);border:1px dashed #999;color:#555;font-style:italic}
-.mat button.trk{background:#f0f0f0}
-.mat button.cal:not(.bad){background:#e4e4e4;border:1px dashed #111}
-.mat button.bad{background:#111;color:#fff;border-color:#111;font-weight:700}
-.mat button.cur{outline:2px solid #000;outline-offset:-2px;z-index:2}
-.mat button.chg{border-bottom:3px solid #000}
-.mat button sup{font-size:9px;position:absolute;top:1px;right:2px}
-svg.chart{display:block;width:100%;height:auto}
-svg.chart text{font-family:inherit;font-size:12px;fill:#444}
-.p-node{cursor:pointer}.p-node rect{fill:#fff;stroke:#333;stroke-width:1.4}
-.p-node.active rect{fill:#111;stroke:#000;stroke-width:2}
-.p-node.active text{fill:#fff}
-.p-node text{font-size:13px;fill:#111;pointer-events:none}
-.p-node .sub{font-size:11px;fill:#555}
-.p-node.active .sub{fill:#ddd}
-.tline{display:flex;height:40px;border:1px solid #111;min-width:540px}
-.tline div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border-right:1px solid #fff;overflow:hidden;white-space:nowrap}
-.t-tr{background:#222;color:#fff}
-.t-gap{background:repeating-linear-gradient(135deg,#fff,#fff 5px,#cfcfcf 5px,#cfcfcf 7px);color:#111}
-.t-te{background:#bdbdbd;color:#111}
-.t-fu{background:#f4f4f4;color:#888;border-right:0}
-details{border-top:1px solid var(--line);margin-top:14px;padding-top:8px}
-summary{cursor:pointer;font-weight:600;font-size:14px}
-[hidden]{display:none!important}
-@media(max-width:860px){.grid-main,.grid2{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>選擇權四大基本部位損益圖</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, "Noto Sans TC", sans-serif;
+      background: #fff;
+      color: #111;
+    }
+    main { max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .note { margin: 0 0 18px; color: #555; line-height: 1.6; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-weight: 700;
+    }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 19px; }
+    .metrics {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .chart-wrap { height: 300px; }
+    .legend-note {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid #ddd;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    code { background: #f4f4f4; padding: 1px 4px; border-radius: 4px; }
+    @media (max-width: 850px) {
+      .controls, .grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <h1>C802｜IV Surface 形狀檢核、修復與研究架構</h1>
-  <p>以 GBDT 預測波動風險溢酬與隱含波動率曲面：結合無套利啟發式形狀檢核之市場風險指標建構（NSTC 115-2813-C-468-108-E）</p>
-  <nav aria-label="主要分頁">
-    <a href="#surface" data-nav="surface" aria-current="page">1. 曲面與形狀檢核</a>
-    <a href="#repair" data-nav="repair">2. 插值與修復機制</a>
-    <a href="#results" data-nav="results">3. 實證結果與限制</a>
-    <a href="#pipeline" data-nav="pipeline">4. 系統架構與防洩漏</a>
-  </nav>
-</header>
-
 <main>
-  <section id="sec-surface"></section>
-  <section id="sec-repair" hidden></section>
-  <section id="sec-results" hidden></section>
-  <section id="sec-pipeline" hidden></section>
+  <h1>選擇權四大基本部位：到期 Payoff 與淨損益</h1>
+  <p class="note">
+    橫軸為到期時標的價格 <b>S<sub>T</sub></b>；縱軸以「每 1 單位標的」計算。
+    實線是淨損益（含權利金），虛線是到期 Payoff（未含權利金）。
+  </p>
+
+  <section class="controls">
+    <label>
+      履約價 K
+      <input id="strike" type="number" min="0.01" step="1" value="100" />
+    </label>
+    <label>
+      Call 權利金 C
+      <input id="callPremium" type="number" min="0" step="0.5" value="10" />
+    </label>
+    <label>
+      Put 權利金 P
+      <input id="putPremium" type="number" min="0" step="0.5" value="8" />
+    </label>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2>Long Call（買進買權 / Buy Call）</h2>
+      <div class="metrics" id="m-long-call"></div>
+      <div class="chart-wrap"><canvas id="longCall"></canvas></div>
+    </article>
+
+    <article class="card">
+      <h2>Long Put（買進賣權 / Buy Put）</h2>
+      <div class="metrics" id="m-long-put"></div>
+      <div class="chart-wrap"><canvas id="longPut"></canvas></div>
+    </article>
+
+    <article class="card">
+      <h2>Short Call（賣出買權 / Sell Call）</h2>
+      <div class="metrics" id="m-short-call"></div>
+      <div class="chart-wrap"><canvas id="shortCall"></canvas></div>
+    </article>
+
+    <article class="card">
+      <h2>Short Put（賣出賣權 / Sell Put）</h2>
+      <div class="metrics" id="m-short-put"></div>
+      <div class="chart-wrap"><canvas id="shortPut"></canvas></div>
+    </article>
+  </section>
+
+  <div class="legend-note">
+    <b>公式：</b><br>
+    Long Call payoff = <code>max(S_T − K, 0)</code>；Long Put payoff = <code>max(K − S_T, 0)</code>。<br>
+    Short 的 payoff = 對應 Long payoff 乘以 −1。<br>
+    Long 淨損益 = payoff − premium；Short 淨損益 = payoff + premium。<br><br>
+    <b>重要：</b>權利金使淨損益線相對 payoff 線做的是<b>垂直位移</b>，不是水平位移；
+    但因為損益平衡點必須滿足 P&amp;L = 0，所以 break-even 會在橫軸上移動。
+  </div>
 </main>
 
-<footer>
-  <span>C802 研究專案視覺化展示｜形狀合理性／無套利啟發式檢核｜對應簡報《隱波曲面的形狀合理性與無套利（啟發式）》</span>
-  <span>原始碼快照：fe507fd</span>
-</footer>
-
 <script>
-/* C802 surface & repair mathematical core mirroring src/surface/shape_check.py and repair.py (fe507fd). */
-(function (global) {
-  'use strict';
-  const ks = Array.from({ length: 12 }, (_, i) => Number((-0.4 + i * 0.05).toFixed(2)));
-  const taus = [0.019, 0.038, 0.083, 0.167, 0.25, 0.5, 0.75, 1];
-  const buckets = ['1W', '2W', '1M', '2M', '3M', '6M', '9M', '1Y'];
-  const windows = [[-.10, .05], [-.15, .05], [-.30, .05], [-.40, .10], [-.40, .10], [-.40, .15], [-.40, .15], [-.40, .15]];
-  const finite = x => typeof x === 'number' && Number.isFinite(x);
-  const toW = (iv, tau) => finite(iv) && finite(tau) && tau > 0 ? iv * iv * tau : null;
+  const COLORS = {
+    profit: '#18864b',
+    loss: '#c43c35',
+    payoff: '#6f42c1',
+    marker: '#666',
+    grid: '#e5e5e5',
+    zero: '#999'
+  };
 
-  function baselineW(k, tau) {
-    const theta = .04 * tau + .006 * (1 - Math.exp(-3 * tau));
-    const rho = -.35, phi = .6 / Math.sqrt(theta);
-    return theta / 2 * (1 + rho * phi * k + Math.sqrt((phi * k + rho) ** 2 + 1 - rho * rho));
-  }
-  function makeSurface(scenario = 'normal') {
-    const active = taus.map((_, r) => ks.map(k => k >= windows[r][0] - 1e-10 && k <= windows[r][1] + 1e-10));
-    const iv = taus.map((tau, r) => ks.map((k, c) => active[r][c] ? Math.sqrt(baselineW(k, tau) / tau) : null));
-    if (scenario === 'calendar') {
-      for (let c = 0; c < ks.length; c++) if (active[5][c]) iv[5][c] = Math.sqrt(.7 * baselineW(ks[c], taus[4]) / taus[5]);
-    }
-    if (scenario === 'butterfly') iv[4][7] += .13;
-    if (scenario === 'missing') {
-      [[2, 2], [2, 3], [4, 0], [5, 4], [5, 5], [6, 9], [7, 10], [7, 11]].forEach(([r, c]) => { if (active[r][c]) iv[r][c] = null; });
-    }
-    return { iv, active, ks: ks.slice(), taus: taus.slice(), buckets: buckets.slice(), scenario };
-  }
-  function gSmile(xs, ws) {
-    if (xs.length !== ws.length) throw new Error('gSmile: coordinate/value lengths differ');
-    const out = Array(xs.length).fill(null);
-    const valid = ws.map((w, i) => ({ w, x: xs[i], i })).filter(p => finite(p.w) && finite(p.x));
-    for (let j = 1; j < valid.length - 1; j++) {
-      const a = valid[j - 1], b = valid[j], c = valid[j + 1];
-      const h1 = b.x - a.x, h2 = c.x - b.x, hs = h1 + h2;
-      if (!(h1 > 0 && h2 > 0 && b.w > 0)) continue;
-      const wp = -h2 / (h1 * hs) * a.w + (h2 - h1) / (h1 * h2) * b.w + h1 / (h2 * hs) * c.w;
-      const wpp = 2 * (a.w / (h1 * hs) - b.w / (h1 * h2) + c.w / (h2 * hs));
-      const g = (1 - b.x * wp / (2 * b.w)) ** 2 - wp ** 2 / 4 * (1 / b.w + .25) + wpp / 2;
-      out[b.i] = finite(g) ? g : null;
-    }
-    return out;
-  }
-  function calendarPairs(ts, ws, tol = 1e-4) {
-    if (ts.length !== ws.length) throw new Error('calendarPairs: coordinate/value lengths differ');
-    const valid = ws.map((w, i) => ({ w, t: ts[i], i })).filter(p => finite(p.w) && finite(p.t)).sort((a, b) => a.t - b.t);
-    const out = [];
-    for (let j = 1; j < valid.length; j++) {
-      const a = valid[j - 1], b = valid[j], delta = b.w - a.w;
-      out.push({ left: a.i, right: b.i, delta, violation: delta < -tol });
-    }
-    return out;
-  }
-  function isotonic(values) {
-    const out = values.map(x => finite(x) ? x : null), blocks = [];
-    const indices = values.map((x, i) => finite(x) ? i : -1).filter(i => i >= 0);
-    for (let j = 0; j < indices.length; j++) {
-      blocks.push({ start: j, end: j, sum: values[indices[j]], count: 1 });
-      while (blocks.length > 1) {
-        const b = blocks[blocks.length - 1], a = blocks[blocks.length - 2];
-        if (a.sum / a.count <= b.sum / b.count) break;
-        blocks.splice(-2, 2, { start: a.start, end: b.end, sum: a.sum + b.sum, count: a.count + b.count });
-      }
-    }
-    for (const b of blocks) for (let j = b.start; j <= b.end; j++) out[indices[j]] = b.sum / b.count;
-    return out;
-  }
-  function linear(xs, ys, x) {
-    if (!finite(x) || xs.length !== ys.length) return null;
-    const points = xs.map((v, i) => ({ x: v, y: ys[i] })).filter(p => finite(p.x) && finite(p.y)).sort((a, b) => a.x - b.x);
-    if (!points.length || x < points[0].x - 1e-12 || x > points[points.length - 1].x + 1e-12) return null;
-    for (const p of points) if (Math.abs(x - p.x) < 1e-12) return p.y;
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
-      if (x <= b.x && b.x > a.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
-    }
-    return null;
-  }
-  function gcm(xs, ys) {
-    if (xs.length !== ys.length) throw new Error('gcm: coordinate/value lengths differ');
-    const out = ys.map(y => finite(y) ? y : null);
-    const points = xs.map((x, i) => ({ x, y: ys[i], i })).filter(p => finite(p.x) && finite(p.y));
-    if (points.length < 3) return out;
-    const hull = [];
-    for (const p of points) {
-      while (hull.length > 1) {
-        const a = hull[hull.length - 2], b = hull[hull.length - 1];
-        if ((b.y - a.y) * (p.x - b.x) >= (p.y - b.y) * (b.x - a.x)) hull.pop(); else break;
-      }
-      hull.push(p);
-    }
-    for (const p of points) out[p.i] = linear(hull.map(q => q.x), hull.map(q => q.y), p.x);
-    return out;
-  }
-  function normalCDF(x) {
-    const t = 1 / (1 + .2316419 * Math.abs(x));
-    const p = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI) * t * (.319381530 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-    return x >= 0 ? 1 - p : p;
-  }
-  function bsCall(F, K, tau, sigma, discount = 1) {
-    if (![F, K, tau, sigma, discount].every(finite) || F <= 0 || K <= 0 || tau < 0 || sigma < 0 || discount <= 0) return null;
-    if (tau === 0 || sigma === 0) return discount * Math.max(F - K, 0);
-    const s = sigma * Math.sqrt(tau), d1 = Math.log(F / K) / s + .5 * s;
-    return discount * (F * normalCDF(d1) - K * normalCDF(d1 - s));
-  }
-  const clone = s => ({ ...s, iv: s.iv.map(r => r.slice()), active: s.active.map(r => r.slice()) });
-  function inspect(s) {
-    const ws = s.iv.map((row, r) => row.map(v => toW(v, s.taus[r])));
-    const gs = ws.map(row => gSmile(s.ks, row));
-    const cals = s.ks.map((_, c) => calendarPairs(s.taus, ws.map(row => row[c])));
-    const valid = s.iv.flat().filter(finite).length;
-    return {
-      ws, gs, cals, valid, active: s.active.flat().filter(Boolean).length,
-      gTestable: gs.flat().filter(finite).length, gFlags: gs.flat().filter(g => finite(g) && g < 0).length,
-      calendarTestable: cals.flat().length, calendarFlags: cals.flat().filter(x => x.violation).length,
-      boundsFlags: s.iv.flat().filter(v => finite(v) && (v < .01 || v > 3)).length
-    };
-  }
-  function repairStages(input) {
-    const raw = clone(input), clip = clone(raw);
-    clip.iv = clip.iv.map(row => row.map(v => finite(v) ? Math.max(.01, Math.min(3, v)) : null));
-    const iso = clone(clip);
-    for (let c = 0; c < iso.ks.length; c++) {
-      const ws = iso.iv.map((row, r) => toW(row[c], iso.taus[r]));
-      const fixed = isotonic(ws);
-      fixed.forEach((w, r) => { if (finite(w)) iso.iv[r][c] = Math.sqrt(w / iso.taus[r]); });
-    }
-    const convex = clone(iso), diag = inspect(iso), targetRows = [];
-    for (let r = 0; r < convex.taus.length; r++) if (diag.gs[r].some(g => finite(g) && g < 0)) {
-      targetRows.push(r);
-      const fixed = gcm(convex.ks, diag.ws[r]);
-      fixed.forEach((w, c) => { if (finite(w)) convex.iv[r][c] = Math.sqrt(Math.max(0, w) / convex.taus[r]); });
-    }
-    convex.targetRows = targetRows;
-    return [raw, clip, iso, convex, clone(convex)];
-  }
-  function changes(a, b) {
-    let count = 0, sum = 0, max = 0, valid = 0, vals = [];
-    a.iv.forEach((row, r) => row.forEach((v, c) => {
-      if (!finite(v)) return;
-      valid++;
-      const d = Math.abs(b.iv[r][c] - v);
-      if (d > 1e-10) { count++; sum += d; max = Math.max(max, d); vals.push(d); }
-    }));
-    vals.sort((x, y) => x - y);
-    const median = count ? (count % 2 ? vals[(count - 1) / 2] : (vals[count / 2 - 1] + vals[count / 2]) / 2) : 0;
-    return { count, valid, ratio: valid ? count / valid : 0, max, mean: count ? sum / count : 0, median };
-  }
-  const SurfaceMath = { ks, taus, buckets, windows, finite, makeSurface, toW, gSmile, calendarPairs, isotonic, gcm, linear, bsCall };
-  const RepairCore = { clone, inspect, repairStages, changes };
-  global.SurfaceMath = SurfaceMath;
-  global.RepairCore = RepairCore;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { SurfaceMath, RepairCore };
-})(typeof window === 'undefined' ? globalThis : window);
-</script>
+  const markerPlugin = {
+    id: 'markers',
+    afterDraw(chart, args, opts) {
+      const {ctx, chartArea, scales} = chart;
+      if (!chartArea || !opts) return;
 
-<script>
-(function () {
-  'use strict';
-  if (typeof document === 'undefined') return;
-  const M = window.SurfaceMath, R = window.RepairCore, F = M.finite;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n, d = 4) => n === null || !Number.isFinite(n) ? '不可計算' : n.toFixed(d);
-  const pct = n => n === null || !Number.isFinite(n) ? 'NaN' : (n * 100).toFixed(2) + '%';
-  const signed = n => (n > 0 ? '+' : '') + n.toFixed(2);
-  const repoCommit = 'fe507fd2867caa929cd47d623fdb4d5602d428c9';
+      const drawVLine = (xValue, label, dash) => {
+        if (!Number.isFinite(xValue)) return;
+        if (xValue < scales.x.min || xValue > scales.x.max) return;
+        const x = scales.x.getPixelForValue(xValue);
+        ctx.save();
+        ctx.strokeStyle = COLORS.marker;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#333';
+        ctx.font = '12px Arial';
+        ctx.fillText(label, x + 4, chartArea.top + 14);
+        ctx.restore();
+      };
 
-  /* Minimalist monochrome SVG chart renderer */
-  function chart(o) {
-    const W = 720, H = o.height || 240, L = 62, R = 20, T = 20, B = 42, pw = W - L - R, ph = H - T - B;
-    const all = o.series.flatMap(s => s.points).filter(p => F(p.x) && F(p.y));
-    const xd = o.xDomain || [Math.min(...all.map(p => p.x)), Math.max(...all.map(p => p.x))];
-    let yd = o.yDomain || [Math.min(...all.map(p => p.y)), Math.max(...all.map(p => p.y))];
-    if (!o.yDomain) { const pad = (yd[1] - yd[0]) * .15 || .01; yd = [Math.max(0, yd[0] - pad), yd[1] + pad]; }
-    const X = x => L + (x - xd[0]) / (xd[1] - xd[0] || 1) * pw;
-    const Y = y => T + ph - (y - yd[0]) / (yd[1] - yd[0] || 1) * ph;
-    const fx = o.formatX || (x => x.toFixed(2)), fy = o.formatY || (y => y.toFixed(3));
-    let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title || o.yLabel || '圖表')}">`;
-    for (let i = 0; i < 5; i++) {
-      const v = yd[0] + i / 4 * (yd[1] - yd[0]), y = Y(v);
-      out += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#e5e5e5" stroke-dasharray="2 4"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${esc(fy(v))}</text>`;
+      drawVLine(opts.strike, 'K', [4, 4]);
+      drawVLine(opts.breakEven, 'BE', [2, 3]);
     }
-    const xt = o.xTicks || Array.from({ length: 5 }, (_, i) => xd[0] + i / 4 * (xd[1] - xd[0]));
-    for (const v of xt) out += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${esc(fx(v))}</text>`;
-    out += `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#111"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#111"/>`;
-    for (const s of o.series) {
-      let d = '', conn = false;
-      for (const p of s.points) {
-        if (!F(p.x) || !F(p.y)) { conn = false; continue; }
-        d += `${conn ? 'L' : 'M'}${X(p.x).toFixed(2)},${Y(p.y).toFixed(2)} `;
-        conn = true;
-      }
-      if (s.line !== false) out += `<path d="${d}" fill="none" stroke="${s.stroke || '#111'}" stroke-width="${s.width || 2}" ${s.dashed ? 'stroke-dasharray="6 4"' : ''}/>`;
-    }
-    if (o.calendar) {
-      for (const pair of o.calendar.filter(p => p.violation)) {
-        const sMain = o.series[o.series.length - 1], p1 = sMain.points[pair.left], p2 = sMain.points[pair.right];
-        if (!p1 || !p2 || !F(p1.y) || !F(p2.y)) continue;
-        out += `<line x1="${X(p1.x)}" y1="${Y(p1.y)}" x2="${X(p2.x)}" y2="${Y(p2.y)}" stroke="#000" stroke-width="3.5" stroke-dasharray="3 3"/>`;
-      }
-    }
-    for (const s of o.series) {
-      if (s.dots === false) continue;
-      for (const p of s.points) {
-        if (!F(p.x) || !F(p.y)) continue;
-        const cx = X(p.x), cy = Y(p.y);
-        if (p.selected) out += `<circle cx="${cx}" cy="${cy}" r="8.5" fill="none" stroke="#000" stroke-width="1.5"/>`;
-        if (p.bad) {
-          out += `<rect x="${cx - 4.5}" y="${cy - 4.5}" width="9" height="9" fill="#fff" stroke="#000" stroke-width="2"><title>${esc(fx(p.x))} / ${esc(fy(p.y))}（標記）</title></rect>`;
-        } else {
-          out += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${p.fill || s.stroke || '#111'}" stroke="#fff" stroke-width="1"><title>${esc(fx(p.x))} / ${esc(fy(p.y))}</title></circle>`;
+  };
+
+  Chart.register(markerPlugin);
+
+  const chartMap = {};
+
+  function makeChart(canvasId) {
+    const ctx = document.getElementById(canvasId);
+    return new Chart(ctx, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: '淨損益 P&L',
+            data: [],
+            borderWidth: 3,
+            pointRadius: 0,
+            tension: 0,
+            segment: {
+              borderColor: seg => {
+                const y0 = seg.p0.parsed.y;
+                const y1 = seg.p1.parsed.y;
+                return (y0 >= 0 && y1 >= 0) ? COLORS.profit : COLORS.loss;
+              }
+            }
+          },
+          {
+            label: '到期 Payoff（未含權利金）',
+            data: [],
+            borderColor: COLORS.payoff,
+            borderWidth: 1.5,
+            borderDash: [7, 5],
+            pointRadius: 0,
+            tension: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        parsing: false,
+        interaction: { mode: 'nearest', intersect: false },
+        scales: {
+          x: {
+            type: 'linear',
+            title: { display: true, text: '到期標的價格 S_T' },
+            grid: { color: COLORS.grid }
+          },
+          y: {
+            title: { display: true, text: '每單位標的損益' },
+            grid: {
+              color: c => c.tick.value === 0 ? COLORS.zero : COLORS.grid,
+              lineWidth: c => c.tick.value === 0 ? 1.5 : 1
+            }
+          }
+        },
+        plugins: {
+          legend: { position: 'top' },
+          markers: { strike: 100, breakEven: 110 },
+          tooltip: {
+            callbacks: {
+              title: items => items.length ? `S_T = ${items[0].parsed.x.toFixed(2)}` : '',
+              label: item => `${item.dataset.label}: ${item.parsed.y.toFixed(2)}`
+            }
+          }
         }
       }
-    }
-    out += `<text x="${L + 6}" y="${T + 10}" font-weight="600">${esc(o.yLabel || '')}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${esc(o.xLabel || '')}</text></svg>`;
-    return out;
+    });
   }
 
-  /* ==================== SECTION 1: SURFACE & SHAPE CHECK ==================== */
-  const secS = document.getElementById('sec-surface');
-  const sState = { scenario: 'normal', r: 4, c: 8, height: 'iv', smile: 'iv', term: 'w', yaw: -.60, pitch: .70, zoom: 1 };
-  const sScenarios = {
-    normal: { label: '基準曲面 (SSVI)', text: '以參數化 SSVI 建立之基準格點曲面。在此差分尺度下無 C1 或 C2 標記。' },
-    calendar: { label: '期限違規 (C1)', text: '將 6M 期限之總變異數 w 壓低，沿固定 k 往較遠到期觀察 w 下降（黑點虛線為 C1 違規配對）。' },
-    butterfly: { label: '蝶式違規 (C2)', text: '抬升 3M、k = −0.05 之 IV，使三點差分之 g < 0（白底黑框標記）；同一變動亦同時受 C1 檢核。' },
-    missing: { label: '窗內缺值 (NaN)', text: '於生效窗內移除部分格點。NaN 保持空缺，不補成 0，且不計入通過檢核。' }
-  };
-  secS.innerHTML = `
-    <p class="note">以下互動曲面以參數化 SSVI 模型生成，格點定義與 C1／C2 檢核公式與專案實作一致（<code>src/surface/grid.py</code>、<code>shape_check.py</code>）；三市場實證數字列於「實證結果與限制」。</p>
-    <div class="bar" role="group" aria-label="曲面情境">
-      ${Object.entries(sScenarios).map(([k, v]) => `<button type="button" data-sc="${k}" aria-pressed="${k === 'normal'}">${v.label}</button>`).join('')}
-    </div>
-    <p class="note" id="sf-note" aria-live="polite"></p>
-    <div class="grid-main">
-      <div class="box">
-        <div class="bar" style="justify-content:space-between;margin-top:0">
-          <strong>3D 隱含波動率曲面與正交切片（單一觀察日格點）</strong>
-          <div class="bar" style="margin:0" role="group" aria-label="高度座標">
-            <button type="button" data-h="iv" aria-pressed="true">IV</button>
-            <button type="button" data-h="w" aria-pressed="false">w = IV²τ</button>
-          </div>
-        </div>
-        <div class="canvas-wrap">
-          <canvas id="sf-canvas" tabindex="0" role="img" aria-label="可旋轉三維曲面，支援滑鼠拖曳、滾輪縮放、點選格點與鍵盤方向鍵"></canvas>
-          <div class="cam">
-            <button type="button" data-cam="out" aria-label="縮小">−</button>
-            <button type="button" data-cam="in" aria-label="放大">＋</button>
-            <button type="button" data-cam="reset">重設視角</button>
-          </div>
-        </div>
-        <div class="legend">
-          <span><b>───</b> 固定 τ (Smile)</span>
-          <span><b>- - -</b> 固定 k (期限結構)</span>
-          <span><b>[×]</b> C2: g &lt; 0</span>
-          <span><b>···◆···</b> C1: w 沿期限下降</span>
-        </div>
-        <div class="metrics" id="sf-metrics"></div>
-      </div>
-      <aside class="box">
-        <h3 style="margin-top:0">單一格點檢視</h3>
-        <div style="margin:8px 0"><label for="sf-tau">剩餘期限 τ</label><br><select id="sf-tau" style="width:100%">${M.taus.map((t, i) => `<option value="${i}">${M.buckets[i]} · ${t} 年</option>`).join('')}</select></div>
-        <div style="margin:8px 0"><label for="sf-k">對數價性 k = ln(K/F)</label><br><select id="sf-k" style="width:100%">${M.ks.map((k, i) => `<option value="${i}">${signed(k)}${k === 0 ? ' · 遠期價平' : ''}</option>`).join('')}</select></div>
-        <div id="sf-readout" aria-live="polite"></div>
-        <p class="note" style="margin-top:10px">τ 為距到期年數（非歷史日期）；各期限遠期價 F 不同，固定 k 不等於固定履約價 K。</p>
-      </aside>
-    </div>
-    <div class="grid2">
-      <div class="box">
-        <div class="bar" style="justify-content:space-between;margin-top:0">
-          <div><strong>固定 τ，履約價方向切片</strong><div class="note" id="sf-smile-cap" style="margin:2px 0 0"></div></div>
-          <label>縱軸 <select id="sf-smile-m"><option value="iv">IV</option><option value="w">總變異數 w</option><option value="price">Call 價格 C(K)</option></select></label>
-        </div>
-        <div id="sf-smile-ch"></div>
-        <p class="note" id="sf-smile-exp"></p>
-      </div>
-      <div class="box">
-        <div class="bar" style="justify-content:space-between;margin-top:0">
-          <div><strong>固定 k，期限方向切片</strong><div class="note" id="sf-term-cap" style="margin:2px 0 0"></div></div>
-          <div class="bar" style="margin:0" role="group" aria-label="期限切片縱軸">
-            <button type="button" data-tm="iv" aria-pressed="false">IV</button>
-            <button type="button" data-tm="w" aria-pressed="true">w</button>
-          </div>
-        </div>
-        <div id="sf-term-ch"></div>
-        <p class="note" id="sf-term-exp"></p>
-      </div>
-    </div>
-    <div class="box">
-      <div class="bar" style="justify-content:space-between;margin-top:0">
-        <strong>8 × 12 固定格點矩陣（75 個生效窗格點，k 格距 0.05，數值為 IV %）</strong>
-        <span class="note" style="margin:0">點擊任一格可同步更新上方 3D 與 2D 切片</span>
-      </div>
-      <div class="tbl-scroll"><table class="mat" id="sf-mat"></table></div>
-      <div class="legend">
-        <span>— 窗外不設格</span>
-        <span><i>NaN</i> 窗內缺值（不等於 0，亦不計入通過）</span>
-        <span>■ 黑底白字(×)：C2 <code>g &lt; 0</code></span>
-        <span>░ 虛線灰格(◆)：C1 期限違規配對</span>
-      </div>
-    </div>
-    <details>
-      <summary>檢核規格與數學定義（C1–C4；形狀合理性／無套利啟發式檢核）</summary>
-      <table>
-        <thead><tr><th>編號</th><th>檢核項目</th><th>專案設定條件</th><th>使用量</th><th>屬性</th></tr></thead>
-        <tbody>
-          <tr><td>C1</td><td>期限單調性 (Calendar)</td><td>固定 k，w 沿 τ 不遞減（容差 10⁻⁴）</td><td>w = IV²τ</td><td>計入違規</td></tr>
-          <tr><td>C2</td><td>蝶式條件 (Durrleman)</td><td>g(k) ≥ 0（容差 0，非等距三點差分）</td><td>由 w 算 g</td><td>計入違規</td></tr>
-          <tr><td>C3</td><td>平滑度 (Smoothness)</td><td>|L| ≤ 0.10（四鄰點 IV 起伏量）</td><td>IV</td><td>僅診斷</td></tr>
-          <tr><td>C4</td><td>數值範圍 (Bounds)</td><td>0.01 ≤ IV ≤ 3.00</td><td>IV</td><td>計入違規</td></tr>
-        </tbody>
-      </table>
-      <pre>g(k) = (1 − k·w′ / 2w)² − (w′² / 4)(1 / w + 1 / 4) + w″ / 2   [Gatheral &amp; Jacquier, 2014, eq. 2.1 &amp; Lemma 2.2]</pre>
-      <p class="note">C2 檢查有限格點上 g(k) ≥ 0（不含右尾極限條件），故一律稱「形狀合理性／無套利啟發式檢核」，不宣稱完整無套利啟發式之外的金融數學證明；最左與最右有值格點缺單側鄰點，不進入可測分母。</p>
-    </details>`;
+  function buildSeries(type, K, C, P, sMax) {
+    const isCall = type.includes('call');
+    const isLong = type.startsWith('long');
+    const premium = isCall ? C : P;
+    const be = isCall ? K + premium : K - premium;
 
-  const canvas = document.getElementById('sf-canvas'), ctx = canvas.getContext('2d');
-  let sData, ws, gs, cals, hits = [], drawPending = false;
-  function recalcS() {
-    sData = M.makeSurface(sState.scenario);
-    ws = sData.iv.map((row, r) => row.map(v => M.toW(v, sData.taus[r])));
-    gs = ws.map(row => M.gSmile(sData.ks, row));
-    cals = sData.ks.map((_, c) => M.calendarPairs(sData.taus, ws.map(row => row[c])));
+    const xs = [];
+    const steps = 180;
+    for (let i = 0; i <= steps; i++) xs.push(sMax * i / steps);
+    xs.push(K);
+    if (be >= 0 && be <= sMax) xs.push(be);
+    const sorted = [...new Set(xs.map(v => Number(v.toFixed(8))))].sort((a,b) => a-b);
+
+    const payoff = [];
+    const pnl = [];
+
+    for (const ST of sorted) {
+      const longPayoff = isCall ? Math.max(ST - K, 0) : Math.max(K - ST, 0);
+      const positionPayoff = isLong ? longPayoff : -longPayoff;
+      const net = isLong ? (longPayoff - premium) : (premium - longPayoff);
+      payoff.push({x: ST, y: positionPayoff});
+      pnl.push({x: ST, y: net});
+    }
+
+    return {payoff, pnl, be};
   }
-  function gReason(r, c) {
-    if (!sData.active[r][c]) return '此座標位於該期限桶生效窗之外，未設格。';
-    if (sData.iv[r][c] === null) return '此格為 NaN（窗內缺值），不計算 g，亦不計入通過。';
-    if (gs[r][c] === null) return '缺少左側或右側有值鄰點，無法執行三點差分。';
-    return gs[r][c] < 0 ? 'g < 0：觸發履約價方向 C2 檢核標記。' : 'g ≥ 0：符合目前差分尺度下之 C2 檢核。';
+
+  function money(x) {
+    if (!Number.isFinite(x)) return '—';
+    return x.toFixed(2);
   }
-  function updateS() {
-    recalcS();
-    const r = sState.r, c = sState.c, iv = sData.iv[r][c], w = ws[r][c], g = gs[r][c], active = sData.active[r][c];
-    document.getElementById('sf-tau').value = r;
-    document.getElementById('sf-k').value = c;
-    secS.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sc === sState.scenario)));
-    secS.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.h === sState.height)));
-    secS.querySelectorAll('[data-tm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tm === sState.term)));
-    document.getElementById('sf-note').textContent = sScenarios[sState.scenario].text;
-    const all = sData.active.flat().filter(Boolean).length;
-    const valid = sData.iv.flat().filter(v => v !== null).length;
-    const meas = gs.flat().filter(v => v !== null).length;
-    const badg = gs.flat().filter(v => v !== null && v < 0).length;
-    const pairs = cals.flat(), badc = pairs.filter(p => p.violation).length;
-    document.getElementById('sf-metrics').innerHTML = `
-      <div><b>${valid} / ${all}</b><span>有值 / 窗內格點</span></div>
-      <div><b>${meas} / ${valid}</b><span>可測 g / 有值格點</span></div>
-      <div><b>${badg} / ${meas}</b><span>g &lt; 0 / 可測格點</span></div>
-      <div><b>${badc} / ${pairs.length}</b><span>C1 違規 / 可測配對</span></div>`;
-    const calHits = cals[c].filter(p => p.violation && (p.left === r || p.right === r));
-    document.getElementById('sf-readout').innerHTML = `
-      <div class="big-val">${active ? pct(iv) : '—'}</div>
-      <dl class="kv">
-        <div><dt>座標 (k, τ)</dt><dd>(${signed(sData.ks[c])}, ${sData.taus[r]})</dd></div>
-        <div><dt>w = IV²τ</dt><dd>${fmt(w, 6)}</dd></div>
-        <div><dt>格點版 g</dt><dd>${fmt(g)}</dd></div>
-      </dl>
-      <div class="status">${gReason(r, c)}${calHits.map(p => `<br>C1 期限配對 ${sData.buckets[p.left]} → ${sData.buckets[p.right]}：Δw = ${fmt(p.delta, 6)}`).join('')}</div>`;
-    renderSCharts();
-    renderSTable();
-    queueDraw();
+
+  function setMetrics(id, items) {
+    document.getElementById(id).innerHTML = items
+      .map(([k,v]) => `<span><b>${k}</b> ${v}</span>`)
+      .join('');
   }
-  function renderSCharts() {
-    const r = sState.r, c = sState.c, m = sState.smile;
-    const sx = m === 'price' ? sData.ks.map(k => 100 * Math.exp(k)) : sData.ks;
-    const sy = sData.iv[r].map((v, j) => v === null ? null : m === 'w' ? ws[r][j] : m === 'price' ? M.bsCall(100, sx[j], sData.taus[r], v) : v);
-    document.getElementById('sf-smile-cap').textContent = `τ = ${sData.taus[r]} 年（${sData.buckets[r]}）`;
-    document.getElementById('sf-smile-ch').innerHTML = chart({
-      series: [{ points: sx.map((x, i) => ({ x, y: sy[i], bad: gs[r][i] !== null && gs[r][i] < 0, selected: i === c })), stroke: '#111' }],
-      xTicks: m === 'price' ? [70, 85, 100, 115] : [-.4, -.2, 0, .15],
-      formatX: x => m === 'price' ? x.toFixed(0) : signed(x),
-      formatY: y => m === 'iv' ? (y * 100).toFixed(0) + '%' : m === 'w' ? y.toFixed(3) : y.toFixed(1),
-      xLabel: m === 'price' ? '履約價 K' : '對數價性 k',
-      yLabel: m === 'price' ? 'Call 價格 C(K)' : m === 'iv' ? 'IV' : '總變異數 w'
-    });
-    document.getElementById('sf-smile-exp').textContent = m === 'price'
-      ? '歐式示範換算固定 F = 100、折現因子 = 1；空心方塊仍由格點版 g < 0 判定，用以對照價格凸性與 g 的關係。'
-      : '固定期限之橫切（Smile）；空心方塊表示該格於三點差分下 g < 0。';
-    const ty = sData.iv.map((row, i) => sState.term === 'w' ? ws[i][c] : row[c]);
-    document.getElementById('sf-term-cap').textContent = `k = ${signed(sData.ks[c])}`;
-    document.getElementById('sf-term-ch').innerHTML = chart({
-      series: [{ points: sData.taus.map((t, i) => ({ x: t, y: ty[i], selected: i === r })), stroke: '#111' }],
-      xDomain: [0, 1.05], xTicks: [0, .25, .5, .75, 1],
-      formatX: x => x.toFixed(2), formatY: y => sState.term === 'w' ? y.toFixed(3) : (y * 100).toFixed(0) + '%',
-      xLabel: '剩餘期限 τ（年）', yLabel: sState.term === 'w' ? '總變異數 w' : 'IV',
-      calendar: cals[c]
-    });
-    document.getElementById('sf-term-exp').textContent = sState.term === 'w'
-      ? 'C1 期限檢核檢查 w = IV²τ 沿 τ 是否不遞減；加粗短虛線表示 Δw < −10⁻⁴ 的配對。'
-      : '長期 IV 低於短期（倒掛）本身不必然違規；C1 標記仍依總變異數 w 是否遞減判定。';
-  }
-  function renderSTable() {
-    let h = `<thead><tr><th>τ \\ k</th>${sData.ks.map((k, c) => `<th class="${c === sState.c ? 'sel' : ''}">${signed(k)}</th>`).join('')}</tr></thead><tbody>`;
-    sData.iv.forEach((row, r) => {
-      h += `<tr><th class="${r === sState.r ? 'sel' : ''}">${sData.buckets[r]}</th>`;
-      row.forEach((v, c) => {
-        const active = sData.active[r][c], isBad = gs[r][c] !== null && gs[r][c] < 0;
-        const isCal = cals[c].some(p => p.violation && (p.left === r || p.right === r));
-        const cls = [!active ? 'out' : v === null ? 'nan' : '', (r === sState.r || c === sState.c) && active && v !== null ? 'trk' : '', isBad ? 'bad' : '', isCal ? 'cal' : '', r === sState.r && c === sState.c ? 'cur' : ''].filter(Boolean).join(' ');
-        const txt = !active ? '—' : v === null ? 'NaN' : (v * 100).toFixed(1);
-        h += `<td><button type="button" class="${cls}" data-cell="${r},${c}">${txt}${isBad ? '<sup>×</sup>' : isCal ? '<sup>◆</sup>' : ''}</button></td>`;
-      });
-      h += '</tr>';
-    });
-    document.getElementById('sf-mat').innerHTML = h + '</tbody>';
-  }
-  function queueDraw() { if (drawPending) return; drawPending = true; requestAnimationFrame(() => { drawPending = false; draw3D(); }); }
-  function draw3D() {
-    if (!ctx || secS.hidden) return;
-    const rect = canvas.getBoundingClientRect(), W = rect.width, H = rect.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (!W || !H) return;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    const values = sState.height === 'w' ? ws : sData.iv, maxZ = sState.height === 'w' ? .08 : .42;
-    const co = Math.cos(sState.yaw), si = Math.sin(sState.yaw), cp = Math.cos(sState.pitch), sp = Math.sin(sState.pitch);
-    const raw = (k, t, z) => {
-      const x = (k + .125) / .275, y = (t - .5) * 1.8, h = z / maxZ * 1.42;
-      const rx = x * co - y * si, ry = x * si + y * co;
-      return { x: rx, y: ry * sp - h * cp, depth: ry * cp + h * sp };
+
+  function update() {
+    const K = Math.max(0.01, Number(document.getElementById('strike').value) || 100);
+    const C = Math.max(0, Number(document.getElementById('callPremium').value) || 0);
+    const P = Math.max(0, Number(document.getElementById('putPremium').value) || 0);
+
+    // 自動給出足夠寬的標的價格範圍，避免 K 或 break-even 跑出圖外。
+    const maxBE = Math.max(K + C, K - P, K);
+    const sMax = Math.max(2 * K, maxBE * 1.35, 10);
+
+    const configs = {
+      longCall:  { type: 'long_call',  metrics: 'm-long-call'  },
+      longPut:   { type: 'long_put',   metrics: 'm-long-put'   },
+      shortCall: { type: 'short_call', metrics: 'm-short-call' },
+      shortPut:  { type: 'short_put',  metrics: 'm-short-put'  }
     };
-    const bounds = [];
-    for (const k of [-.4, .15]) for (const t of [0, 1]) for (const z of [0, maxZ]) bounds.push(raw(k, t, z));
-    bounds.push(raw(.18, 0, 0), raw(-.4, 1.08, 0));
-    const minX = Math.min(...bounds.map(p => p.x)), maxX = Math.max(...bounds.map(p => p.x));
-    const minY = Math.min(...bounds.map(p => p.y)), maxY = Math.max(...bounds.map(p => p.y));
-    const pad = { left: 48, right: 32, top: 24, bottom: 54 };
-    const iW = Math.max(80, W - pad.left - pad.right), iH = Math.max(80, H - pad.top - pad.bottom);
-    const scale = Math.min(iW / (maxX - minX), iH / (maxY - minY)) * sState.zoom;
-    const cx = pad.left + iW / 2 - scale * (minX + maxX) / 2, cy = pad.top + iH / 2 - scale * (minY + maxY) / 2;
-    const proj = (k, t, z) => { const p = raw(k, t, z); return { x: cx + scale * p.x, y: cy + scale * p.y, depth: p.depth }; };
-    const line = (a, b, col, w = 1, dash = []) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); };
-    const lbl = (txt, x, y, align = 'left', bold = false) => {
-      ctx.font = (bold ? '700 ' : '') + '12px system-ui,sans-serif'; ctx.fillStyle = '#111'; ctx.textAlign = align;
-      ctx.fillText(txt, Math.min(W - 10, Math.max(10, x)), Math.min(H - 12, Math.max(16, y)));
-    };
-    sData.ks.forEach(k => line(proj(k, 0, 0), proj(k, 1, 0), '#e6e6e6'));
-    [0, .25, .5, .75, 1].forEach(t => line(proj(-.4, t, 0), proj(.15, t, 0), '#e6e6e6'));
-    const faces = [];
-    for (let r = 0; r < sData.taus.length - 1; r++) for (let c = 0; c < sData.ks.length - 1; c++) {
-      const v = [values[r][c], values[r][c + 1], values[r + 1][c + 1], values[r + 1][c]];
-      if (v.some(z => z === null)) continue;
-      const ps = [proj(sData.ks[c], sData.taus[r], v[0]), proj(sData.ks[c + 1], sData.taus[r], v[1]), proj(sData.ks[c + 1], sData.taus[r + 1], v[2]), proj(sData.ks[c], sData.taus[r + 1], v[3])];
-      faces.push({ ps, depth: ps.reduce((n, p) => n + p.depth, 0) / 4, z: v.reduce((n, z) => n + z, 0) / 4 });
-    }
-    faces.sort((a, b) => a.depth - b.depth);
-    for (const f of faces) {
-      const q = Math.min(1, Math.max(0, f.z / maxZ));
-      ctx.beginPath(); f.ps.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
-      ctx.fillStyle = `rgba(0,0,0,${(0.03 + q * 0.14).toFixed(3)})`; ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = .7; ctx.stroke();
-    }
-    for (let r = 0; r < values.length; r++) for (let c = 0; c < values[r].length; c++) {
-      const v = values[r][c]; if (v === null) continue;
-      const a = proj(sData.ks[c], sData.taus[r], v);
-      if (c + 1 < sData.ks.length && values[r][c + 1] !== null) line(a, proj(sData.ks[c + 1], sData.taus[r], values[r][c + 1]), r === sState.r ? '#000' : 'rgba(0,0,0,0.18)', r === sState.r ? 2.6 : .7);
-      if (r + 1 < sData.taus.length && values[r + 1][c] !== null) line(a, proj(sData.ks[c], sData.taus[r + 1], values[r + 1][c]), c === sState.c ? '#444' : 'rgba(0,0,0,0.14)', c === sState.c ? 2.4 : .6, c === sState.c ? [6, 4] : []);
-    }
-    cals.forEach((pairs, c) => pairs.filter(p => p.violation).forEach(p => {
-      const a = proj(sData.ks[c], sData.taus[p.left], values[p.left][c]), b = proj(sData.ks[c], sData.taus[p.right], values[p.right][c]);
-      line(a, b, '#000', 3.6, [2, 3]);
-      [a, b].forEach(pt => { ctx.beginPath(); ctx.moveTo(pt.x, pt.y - 4.5); ctx.lineTo(pt.x + 4.5, pt.y); ctx.lineTo(pt.x, pt.y + 4.5); ctx.lineTo(pt.x - 4.5, pt.y); ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); });
-    }));
-    hits = [];
-    for (let r = 0; r < values.length; r++) for (let c = 0; c < values[r].length; c++) {
-      if (values[r][c] === null) continue;
-      hits.push({ ...proj(sData.ks[c], sData.taus[r], values[r][c]), r, c });
-    }
-    hits.sort((a, b) => a.depth - b.depth);
-    for (const p of hits) {
-      const bad = gs[p.r][p.c] !== null && gs[p.r][p.c] < 0, chosen = p.r === sState.r && p.c === sState.c;
-      if (bad) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
-        line({ x: p.x - 2.6, y: p.y - 2.6 }, { x: p.x + 2.6, y: p.y + 2.6 }, '#000', 1.6);
-        line({ x: p.x + 2.6, y: p.y - 2.6 }, { x: p.x - 2.6, y: p.y + 2.6 }, '#000', 1.6);
-      } else {
-        ctx.beginPath(); ctx.arc(p.x, p.y, chosen ? 4.2 : 2.3, 0, Math.PI * 2); ctx.fillStyle = chosen ? '#000' : '#555'; ctx.fill();
-      }
-      if (chosen) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.stroke();
-        line(proj(sData.ks[p.c], sData.taus[p.r], 0), p, '#777', 1, [3, 3]);
+
+    const series = {};
+    let globalMin = 0;
+    let globalMax = 0;
+
+    for (const [key, cfg] of Object.entries(configs)) {
+      series[key] = buildSeries(cfg.type, K, C, P, sMax);
+      for (const d of [...series[key].pnl, ...series[key].payoff]) {
+        globalMin = Math.min(globalMin, d.y);
+        globalMax = Math.max(globalMax, d.y);
       }
     }
-    const o = proj(-.4, 0, 0), xe = proj(.18, 0, 0), ye = proj(-.4, 1.08, 0), ze = proj(-.4, 0, maxZ);
-    line(o, xe, '#111', 1.2); line(o, ye, '#111', 1.2); line(o, ze, '#111', 1.2);
-    [-.4, -.2, 0, .15].forEach(k => { const p = proj(k, 0, 0); lbl(signed(k), p.x, p.y + 15, 'center'); });
-    [0, .5, 1].forEach(t => { const p = proj(-.4, t, 0); lbl(t.toFixed(1), p.x - 8, p.y + 4, 'right'); });
-    lbl('k', xe.x + 6, xe.y + 4, 'left', true); lbl('τ（年）', ye.x - 14, ye.y + 18, 'left', true);
-    lbl(sState.height === 'iv' ? 'IV' : 'w = IV²τ', ze.x + 6, ze.y - 4, 'left', true);
-    lbl(sState.height === 'iv' ? (maxZ * 100).toFixed(0) + '%' : maxZ.toFixed(3), ze.x - 8, ze.y + 4, 'right');
-    if (sData.iv[sState.r][sState.c] === null) lbl(sData.active[sState.r][sState.c] ? '選取格為 NaN（無高度）' : '選取位置在生效窗外', W / 2, 22, 'center', true);
+
+    const pad = Math.max(5, (globalMax - globalMin) * 0.08);
+    const yMin = globalMin - pad;
+    const yMax = globalMax + pad;
+
+    for (const [key, cfg] of Object.entries(configs)) {
+      const chart = chartMap[key];
+      const s = series[key];
+      chart.data.datasets[0].data = s.pnl;
+      chart.data.datasets[1].data = s.payoff;
+      chart.options.scales.x.min = 0;
+      chart.options.scales.x.max = sMax;
+      chart.options.scales.y.min = yMin;
+      chart.options.scales.y.max = yMax;
+      chart.options.plugins.markers = {
+        strike: K,
+        breakEven: s.be >= 0 ? s.be : NaN
+      };
+      chart.update('none');
+    }
+
+    const putBE = K - P;
+    const putBEText = putBE >= 0 ? money(putBE) : '無正價格解';
+
+    setMetrics('m-long-call', [
+      ['BE:', money(K + C)], ['最大獲利:', '理論無限'], ['最大損失:', money(C)]
+    ]);
+    setMetrics('m-short-call', [
+      ['BE:', money(K + C)], ['最大獲利:', money(C)], ['最大損失:', '理論無限']
+    ]);
+    setMetrics('m-long-put', [
+      ['BE:', putBEText], ['最大淨損益:', money(K - P)], ['最大損失:', money(P)]
+    ]);
+    setMetrics('m-short-put', [
+      ['BE:', putBEText], ['最大獲利:', money(P)], ['最大損失:', money(Math.max(K - P, 0))]
+    ]);
   }
-  secS.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.sc) { sState.scenario = b.dataset.sc; sState.r = sState.scenario === 'calendar' || sState.scenario === 'missing' ? 5 : 4; sState.c = sState.scenario === 'butterfly' ? 7 : sState.scenario === 'missing' ? 4 : 8; updateS(); }
-    if (b.dataset.h) { sState.height = b.dataset.h; updateS(); }
-    if (b.dataset.tm) { sState.term = b.dataset.tm; updateS(); }
-    if (b.dataset.cell) { [sState.r, sState.c] = b.dataset.cell.split(',').map(Number); updateS(); }
-    if (b.dataset.cam) { if (b.dataset.cam === 'reset') { sState.yaw = -.60; sState.pitch = .70; sState.zoom = 1; } else sState.zoom = Math.min(1.65, Math.max(.6, sState.zoom * (b.dataset.cam === 'in' ? 1.15 : 1 / 1.15))); queueDraw(); }
+
+  chartMap.longCall = makeChart('longCall');
+  chartMap.longPut = makeChart('longPut');
+  chartMap.shortCall = makeChart('shortCall');
+  chartMap.shortPut = makeChart('shortPut');
+
+  ['strike', 'callPremium', 'putPremium'].forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
   });
-  document.getElementById('sf-tau').addEventListener('change', e => { sState.r = Number(e.target.value); updateS(); });
-  document.getElementById('sf-k').addEventListener('change', e => { sState.c = Number(e.target.value); updateS(); });
-  document.getElementById('sf-smile-m').addEventListener('change', e => { sState.smile = e.target.value; updateS(); });
-  let drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); });
-  canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 3) drag.moved = true; sState.yaw += dx * .008; sState.pitch = Math.min(1.35, Math.max(.15, sState.pitch + dy * .006)); drag.x = e.clientX; drag.y = e.clientY; queueDraw(); });
-  canvas.addEventListener('pointerup', e => { if (!drag) return; if (!drag.moved) { const rect = canvas.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top; const p = hits.map(pt => ({ ...pt, d: Math.hypot(pt.x - x, pt.y - y) })).filter(pt => pt.d < 17).sort((a, b) => a.d - b.d)[0]; if (p) { sState.r = p.r; sState.c = p.c; updateS(); } } drag = null; canvas.classList.remove('dragging'); });
-  canvas.addEventListener('pointercancel', () => { drag = null; canvas.classList.remove('dragging'); });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); sState.zoom = Math.min(1.65, Math.max(.6, sState.zoom * Math.exp(-e.deltaY * .001))); queueDraw(); }, { passive: false });
-  canvas.addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '0'].includes(e.key)) return; e.preventDefault(); if (e.key === 'ArrowLeft') sState.yaw -= .12; if (e.key === 'ArrowRight') sState.yaw += .12; if (e.key === 'ArrowUp') sState.pitch = Math.min(1.35, sState.pitch + .08); if (e.key === 'ArrowDown') sState.pitch = Math.max(.15, sState.pitch - .08); if (e.key === '+' || e.key === '=') sState.zoom = Math.min(1.65, sState.zoom * 1.1); if (e.key === '-') sState.zoom = Math.max(.6, sState.zoom / 1.1); if (e.key === '0') { sState.yaw = -.6; sState.pitch = .7; sState.zoom = 1; } queueDraw(); });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!secS.hidden) queueDraw(); }).observe(canvas.parentElement);
 
-  /* ==================== SECTION 2: INTERPOLATION & REPAIR ==================== */
-  const secR = document.getElementById('sec-repair');
-  secR.innerHTML = `
-    <p class="note">對應 <code>src/surface/interpolate.py</code> 與 <code>repair.py</code>：每期限桶取最接近中心之單一到期日（D9），smile 採線性內插（<code>linear</code>），期限方向於總變異數 <code>w</code> 空間內插、兩端不外插；修復依序執行 C4 裁剪、C1 保序、C2 凸包投影（GCM）並以 <code>g</code> 重驗。</p>
-    <div class="bar" role="group" aria-label="插值與修復主題">
-      <button type="button" data-rtab="interp" aria-pressed="true">網格插值與缺值規則</button>
-      <button type="button" data-rtab="steps" aria-pressed="false">逐步修復重演 (C4→C1→C2)</button>
-      <button type="button" data-rtab="price" aria-pressed="false">價格偏移與三點凸性</button>
-    </div>
-    <div id="r-interp">
-      <div class="box">
-        <h3>1. 單一到期日 Smile 線性內插（IV 空間，不外插）</h3>
-        <p class="note">修正到期日混合後（D9），SPY <code>g</code> 違規數 <code>linear</code> 為 483 vs <code>cubic</code> 718（<code>cubic</code> 最大插值 IV 由 314.16 降至 1.17）。節點範圍之外保留 <code>NaN</code>，不向外延伸。</p>
-        <div class="grid2">
-          <div><div id="r-smile-ch"></div><label>目標對數價性 k：<output id="r-x-out"></output></label><input id="r-x" type="range" min="-0.15" max="0.15" step="0.005" value="-0.05"></div>
-          <div class="box" style="margin:0"><div class="big-val" id="r-iv-val"></div><div id="r-iv-fm" class="mono"></div><p class="note" id="r-iv-note" style="margin-top:8px"></p></div>
-        </div>
-      </div>
-      <div class="box">
-        <h3>2. 期限方向補值（於總變異數 w = IV²τ 空間線性內插，不外插）</h3>
-        <div class="grid2">
-          <div><div id="r-term-ch"></div><label>目標剩餘期限 τ（年）：<output id="r-tau-out"></output></label><input id="r-tau" type="range" min="0.1" max="0.9" step="0.025" value="0.5"></div>
-          <div class="box" style="margin:0"><div class="big-val" id="r-tm-val"></div><div id="r-tm-fm" class="mono"></div><p class="note" style="margin-top:8px">僅於兩側有值期限之間內插；左端或右端之外保留 NaN。</p></div>
-        </div>
-      </div>
-    </div>
-    <div id="r-steps" hidden>
-      <div class="box">
-        <div class="bar">
-          <label>情境 <select id="r-scen"><option value="calendar">期限方向凹陷</option><option value="butterfly">局部凸起</option><option value="residual">w 已凸，g 仍負（GCM 殘餘例）</option><option value="missing">含缺格曲面</option><option value="bounds">IV 超出數值範圍</option><option value="normal">基準曲面</option></select></label>
-          <label>固定 k <select id="r-ksel">${M.ks.map((k, i) => `<option value="${i}"${i === 7 ? ' selected' : ''}>k = ${k.toFixed(2)}</option>`).join('')}</select></label>
-          <label>固定期限 <select id="r-tsel">${M.taus.map((t, i) => `<option value="${i}"${i === 4 ? ' selected' : ''}>${M.buckets[i]} (${t})</option>`).join('')}</select></label>
-        </div>
-        <div class="bar" id="r-step-btns"></div>
-        <div class="status" id="r-step-desc"></div>
-        <div class="metrics" id="r-step-met"></div>
-        <div class="grid2" style="margin-top:12px">
-          <div><strong id="r-cal-t"></strong><div id="r-cal-ch"></div></div>
-          <div><strong id="r-g-t"></strong><div id="r-g-ch"></div></div>
-        </div>
-        <div class="legend"><span><b>- - -</b> 修復前</span><span><b>───</b> 目前階段</span><span><b>[□]</b> 目前階段標記點</span></div>
-        <div class="bar" style="justify-content:flex-end">
-          <button type="button" id="r-prev">上一步</button>
-          <button type="button" id="r-next">下一步</button>
-          <button type="button" id="r-reset">重設</button>
-        </div>
-        <div id="r-chk-tbl"></div>
-        <p class="note" id="r-st-stat"></p>
-        <details>
-          <summary>展開修復矩陣對照（底線粗黑＝相較起始值改動；黑底白字＝目前 g &lt; 0）</summary>
-          <div class="tbl-scroll" id="r-mat-wrap"></div>
-          <p class="note" id="r-cell-info"></p>
-        </details>
-      </div>
-      <div class="box">
-        <strong>等權等滲迴歸（Isotonic Regression）與 GCM 機制註記</strong>
-        <p class="note">期限序列 <code>w = [0.02250, 0.01800, 0.04000]</code> 經等權保序迴歸後合併為 <code>[0.02025, 0.02025, 0.04000]</code>，同時調整前後違規端點。GCM 投影之目標為 <code>w(k)</code> 凸函數集合，而非 <code>{g ≥ 0}</code> 可行集，故修復後仍須以 <code>g</code> 重驗並回報殘餘。</p>
-      </div>
-    </div>
-    <div id="r-price" hidden>
-      <div class="box">
-        <h3>1. 修復後 IV 變動對應之理論價格偏移與 Bid／Ask 區間對照</h3>
-        <p class="note">歐式基準例（F = K = 100, τ = 0.5 年, 折現因子 = 1；原始 IV = 20%，Bid / Ask = Mid ± 0.20）。專案現行修復不含逐合約 Bid／Ask 約束，此處用以呈現價格偏移尺度。</p>
-        <div class="grid2">
-          <div>
-            <div id="r-gauge"></div>
-            <label>修復後 IV：<output id="r-niv-out"></output></label>
-            <input id="r-niv" type="range" min="0.18" max="0.26" step="0.001" value="0.203">
-            <div class="bar"><button type="button" data-iv="0.2">原始 20%</button><button type="button" data-iv="0.203">小幅 20.3%</button><button type="button" data-iv="0.24">較大 24%</button></div>
-          </div>
-          <div class="box" style="margin:0"><div class="big-val" id="r-np"></div><div id="r-pdet" class="mono"></div><div class="status" id="r-pstat"></div></div>
-        </div>
-      </div>
-      <div class="box">
-        <h3>2. 等距履約價三點 Call 價格凸性（K = 90 / 100 / 110）</h3>
-        <div class="grid2">
-          <div><div id="r-cv-ch"></div><label>C(100) 價格：<output id="r-mc-out"></output></label><input id="r-mc" type="range" min="6.5" max="9" step="0.05" value="8"></div>
-          <div class="box" style="margin:0"><div class="mono">條件：C(100) ≤ [C(90) + C(110)] / 2<br>等價蝶式價差：C(90) − 2·C(100) + C(110) ≥ 0</div><div id="r-cv-res" style="margin-top:10px"></div><p class="note" style="margin-top:8px">K 等距時才取簡單平均；當 k 等距時 K = F·eᵏ 不等距。轉成 w 表示後須檢查完整 Durrleman 條件 g(k) ≥ 0。</p></div>
-        </div>
-      </div>
-    </div>`;
-
-  secR.querySelectorAll('[data-rtab]').forEach(b => b.addEventListener('click', () => {
-    secR.querySelectorAll('[data-rtab]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    ['interp', 'steps', 'price'].forEach(t => document.getElementById('r-' + t).hidden = t !== b.dataset.rtab);
-  }));
-  const rxs = [-.1, 0, .1], rys = [.3, .22, .24];
-  function updInterp() {
-    const x = +document.getElementById('r-x').value, y = M.linear(rxs, rys, x);
-    document.getElementById('r-x-out').textContent = x.toFixed(3);
-    const pts = Array.from({ length: 61 }, (_, i) => { const k = -.15 + i * .005; return { x: k, y: M.linear(rxs, rys, k) }; });
-    document.getElementById('r-smile-ch').innerHTML = chart({
-      series: [{ points: pts, stroke: '#111' }, { points: rxs.map((k, i) => ({ x: k, y: rys[i] })), line: false, stroke: '#555' }, { points: [{ x, y, selected: true }], line: false, stroke: '#000' }],
-      xDomain: [-.15, .15], yDomain: [.17, .34], xTicks: [-.15, -.1, -.05, 0, .05, .1, .15],
-      xLabel: '對數價性 k', yLabel: 'IV', formatY: v => (v * 100).toFixed(0) + '%', formatX: v => v.toFixed(2)
-    });
-    document.getElementById('r-iv-val').textContent = F(y) ? pct(y) : 'NaN';
-    if (!F(y)) {
-      document.getElementById('r-iv-fm').textContent = '超出支持節點範圍 [−0.10, +0.10] → 回傳 NaN';
-      document.getElementById('r-iv-note').textContent = '保留空格，不外插；NaN 不等於 0，亦不計入檢核通過。';
-      return;
-    }
-    const j = x <= 0 ? 0 : 1, a = (x - rxs[j]) / (rxs[j + 1] - rxs[j]);
-    document.getElementById('r-iv-fm').innerHTML = `α = (${x.toFixed(3)} − ${rxs[j].toFixed(2)}) / ${(rxs[j + 1] - rxs[j]).toFixed(2)} = ${a.toFixed(3)}<br>IV = (1 − α)×${pct(rys[j])} + α×${pct(rys[j + 1])} = ${pct(y)}`;
-    document.getElementById('r-iv-note').textContent = '於相鄰有效節點之間線性加權求值。';
-  }
-  function updTerm() {
-    const tau = +document.getElementById('r-tau').value, ts = [.25, .75], wv = [.0225, .03], w = M.linear(ts, wv, tau), iv = F(w) ? Math.sqrt(w / tau) : null;
-    document.getElementById('r-tau-out').textContent = tau.toFixed(3) + ' 年';
-    document.getElementById('r-term-ch').innerHTML = chart({
-      series: [{ points: Array.from({ length: 33 }, (_, i) => { const t = .1 + i * .025; return { x: t, y: M.linear(ts, wv, t) }; }), stroke: '#111' }, { points: ts.map((t, i) => ({ x: t, y: wv[i] })), line: false, stroke: '#555' }, { points: [{ x: tau, y: w, selected: true }], line: false, stroke: '#000' }],
-      xDomain: [.1, .9], yDomain: [.018, .034], xTicks: [.1, .25, .5, .75, .9], xLabel: '剩餘期限 τ（年）', yLabel: 'w = IV²τ', formatY: v => v.toFixed(3)
-    });
-    document.getElementById('r-tm-val').textContent = F(iv) ? 'IV ' + pct(iv) : 'NaN';
-    const a = (tau - .25) / .5;
-    document.getElementById('r-tm-fm').innerHTML = F(w)
-      ? `左端 w = 0.02250, 右端 w = 0.03000<br>α = ${a.toFixed(3)}, w = ${w.toFixed(5)}<br>IV = √(w / ${tau.toFixed(3)}) = ${pct(iv)}`
-      : '超出支持期限 [0.25, 0.75] → 不外插，回傳 NaN';
-  }
-  document.getElementById('r-x').addEventListener('input', updInterp);
-  document.getElementById('r-tau').addEventListener('input', updTerm);
-  updInterp(); updTerm();
-
-  let stages = [], rStep = 0;
-  const stNames = ['0. 起始曲面', '1. 數值裁剪 (C4)', '2. 期限保序 (C1)', '3. w 凸包投影 (GCM)', '4. 以 g 重新檢核'];
-  const stDesc = [
-    '起始未修復曲面：依現行定義計算 C1（固定 k 之相鄰期限 Δw）、C2（固定 τ 之格點版 g）與 C4（IV 範圍）。',
-    '數值範圍裁剪：將超出 [0.01, 3.00] 的有效格點裁剪至邊界；範圍內格點與 NaN 不變。',
-    '期限方向等權保序迴歸：固定 k，調整 w 使其沿 τ 不遞減；完成後須重算各 smile 之 g。',
-    '凸包投影（GCM）：僅施加於 C2 標記 g < 0 的 smile，取 w(k) 之最大凸下界；未標記之 smile 保持不變。',
-    '修復後重驗：因凸函數集合不等於 {g ≥ 0} 可行集，且步驟間不迭代，須以主判準重算並回報殘餘標記。'
-  ];
-  function resetR() {
-    const sc = document.getElementById('r-scen').value, s = M.makeSurface(sc);
-    if (sc === 'bounds') s.iv[4][7] = 3.4;
-    if (sc === 'residual') {
-      s.iv = s.iv.map(row => row.map((v, c) => F(v) ? Math.sqrt(1 + 2.4 * s.ks[c]) : null));
-      document.getElementById('r-tsel').value = String(s.buckets.indexOf('1Y'));
-      document.getElementById('r-ksel').value = String(s.ks.findIndex(k => Math.abs(k) < 1e-12));
-    }
-    stages = R.repairStages(s); rStep = 0; renderR();
-  }
-  function renderR() {
-    const raw = stages[0], now = stages[rStep], d = R.inspect(now), base = R.inspect(raw), chg = R.changes(raw, now);
-    const r = +document.getElementById('r-tsel').value, c = +document.getElementById('r-ksel').value;
-    document.getElementById('r-step-btns').innerHTML = stNames.map((n, i) => `<button type="button" data-step="${i}" aria-pressed="${i === rStep}">${n}</button>`).join('');
-    document.getElementById('r-step-btns').querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { rStep = +b.dataset.step; renderR(); }));
-    let extra = '';
-    if (now.scenario === 'residual') {
-      const er = now.buckets.indexOf('1Y'), ec = now.ks.findIndex(k => Math.abs(k) < 1e-12);
-      extra = `<br><b>反例說明：</b>w = τ(1 + 2.4k) 本身已是直線（凸），GCM 不會修改數值；但因斜率項大，1Y 處 k = 0 的 <code>g = ${fmt(d.gs[er][ec], 2)}</code>（仍有 ${d.gFlags} 格 g &lt; 0）。`;
-    }
-    document.getElementById('r-step-desc').innerHTML = stDesc[rStep] + extra;
-    document.getElementById('r-step-met').innerHTML = `
-      <div><b>${chg.count} / ${chg.valid}</b><span>改動格點 / 有值格（${(100 * chg.ratio).toFixed(1)}%）</span></div>
-      <div><b>${(100 * chg.max).toFixed(3)}</b><span>最大 |ΔIV|（百分點）</span></div>
-      <div><b>${d.calendarFlags} / ${d.calendarTestable}</b><span>C1 期限標記</span></div>
-      <div><b>${d.gFlags} / ${d.gTestable}</b><span>C2 蝶式標記</span></div>`;
-    document.getElementById('r-cal-t').textContent = `固定 k = ${now.ks[c].toFixed(2)}（C1 期限剖面）`;
-    document.getElementById('r-g-t').textContent = `固定期限 ${now.buckets[r]}（C2 履約價剖面）`;
-    const flagT = new Set(d.cals[c].filter(p => p.violation).flatMap(p => [p.left, p.right]));
-    document.getElementById('r-cal-ch').innerHTML = chart({
-      series: [{ points: now.taus.map((t, i) => ({ x: t, y: base.ws[i][c] })), stroke: '#777', dashed: true, width: 1.8, dots: false }, { points: now.taus.map((t, i) => ({ x: t, y: d.ws[i][c], bad: flagT.has(i), selected: i === r })), stroke: '#111' }],
-      xDomain: [.019, 1], xTicks: [.019, .25, .5, .75, 1], xLabel: 'τ（年）', yLabel: '總變異數 w'
-    });
-    document.getElementById('r-g-ch').innerHTML = chart({
-      series: [{ points: now.ks.map((k, i) => ({ x: k, y: base.ws[r][i] })), stroke: '#777', dashed: true, width: 1.8, dots: false }, { points: now.ks.map((k, i) => ({ x: k, y: d.ws[r][i], bad: F(d.gs[r][i]) && d.gs[r][i] < 0, selected: i === c })), stroke: '#111' }],
-      xDomain: [-.4, .15], xTicks: [-.4, -.3, -.2, -.1, 0, .15], xLabel: 'k', yLabel: '總變異數 w'
-    });
-    document.getElementById('r-chk-tbl').innerHTML = `<table><thead><tr><th>主判準</th><th>起始標記數</th><th>目前標記數</th><th>目前分母</th></tr></thead><tbody>
-      <tr><td>C1 · 期限 w 不遞減（tol = 10⁻⁴）</td><td>${base.calendarFlags}</td><td><b>${d.calendarFlags}</b></td><td>${d.calendarTestable} 可測配對</td></tr>
-      <tr><td>C2 · Durrleman g ≥ 0（tol = 0）</td><td>${base.gFlags}</td><td><b>${d.gFlags}</b></td><td>${d.gTestable} 可測格點</td></tr>
-      <tr><td>C4 · IV 範圍 [0.01, 3.00]</td><td>${base.boundsFlags}</td><td><b>${d.boundsFlags}</b></td><td>${d.valid} 有值格點</td></tr></tbody></table>`;
-    document.getElementById('r-st-stat').textContent = `有效格點 ${d.valid} / ${d.active}；` + (rStep >= 3 ? `本案例 GCM 處理 ${stages[3].targetRows.length ? stages[3].targetRows.map(i => now.buckets[i]).join('、') : '0 條'} smile。` : '尚未執行 GCM 步驟。');
-    document.getElementById('r-mat-wrap').innerHTML = `<table class="mat"><thead><tr><th>τ \\ k</th>${now.ks.map(k => `<th>${k.toFixed(2)}</th>`).join('')}</tr></thead><tbody>${now.iv.map((row, ri) => `<tr><th>${now.buckets[ri]}</th>${row.map((v, ci) => !now.active[ri][ci] ? '<td><button type="button" class="out" disabled>—</button></td>' : `<td><button type="button" data-rcell="${ri},${ci}" class="${!F(v) ? 'nan ' : ''}${F(v) && Math.abs(v - raw.iv[ri][ci]) > 1e-10 ? 'chg ' : ''}${F(d.gs[ri][ci]) && d.gs[ri][ci] < 0 ? 'bad ' : ''}${ri === r && ci === c ? 'cur' : ''}">${F(v) ? (v * 100).toFixed(1) : 'NaN'}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    document.getElementById('r-mat-wrap').querySelectorAll('[data-rcell]').forEach(b => b.addEventListener('click', () => { const [ri, ci] = b.dataset.rcell.split(','); document.getElementById('r-tsel').value = ri; document.getElementById('r-ksel').value = ci; renderR(); }));
-    document.getElementById('r-cell-info').textContent = `選取格：${now.buckets[r]}, k = ${now.ks[c].toFixed(2)}｜IV：${fmt(raw.iv[r][c])} → ${fmt(now.iv[r][c])}｜g = ${fmt(d.gs[r][c])}`;
-    document.getElementById('r-prev').disabled = rStep === 0;
-    document.getElementById('r-next').disabled = rStep === 4;
-  }
-  document.getElementById('r-scen').addEventListener('change', resetR);
-  ['r-ksel', 'r-tsel'].forEach(id => document.getElementById(id).addEventListener('change', renderR));
-  document.getElementById('r-prev').addEventListener('click', () => { rStep = Math.max(0, rStep - 1); renderR(); });
-  document.getElementById('r-next').addEventListener('click', () => { rStep = Math.min(4, rStep + 1); renderR(); });
-  document.getElementById('r-reset').addEventListener('click', resetR);
-  resetR();
-
-  const pMid = M.bsCall(100, 100, .5, .2), pBid = pMid - .2, pAsk = pMid + .2;
-  function updPrice() {
-    const iv = +document.getElementById('r-niv').value, p = M.bsCall(100, 100, .5, iv), inside = p >= pBid && p <= pAsk, delta = p - pMid;
-    document.getElementById('r-niv-out').textContent = pct(iv);
-    document.getElementById('r-np').textContent = p.toFixed(4);
-    document.getElementById('r-pdet').innerHTML = `原始 Mid = ${pMid.toFixed(4)}（Bid ${pBid.toFixed(4)} ～ Ask ${pAsk.toFixed(4)}）<br>ΔIV = ${((iv - .2) * 100).toFixed(2)} 百分點｜Δ價格 = ${delta >= 0 ? '+' : ''}${delta.toFixed(4)}<br>偏移 / 全價差 = ${(Math.abs(delta) / .4 * 100).toFixed(1)}%`;
-    document.getElementById('r-pstat').textContent = inside ? '理論價格仍落於原始 Bid／Ask 區間內' : '理論價格已超出原始 Bid／Ask 區間';
-    const X = v => 50 + (v - 4.8) / 2.7 * 620;
-    document.getElementById('r-gauge').innerHTML = `<svg class="chart" viewBox="0 0 720 175" role="img" aria-label="價格偏移量表"><rect x="${X(pBid)}" y="44" width="${X(pAsk) - X(pBid)}" height="64" fill="#eaeaea" stroke="#555"/><line x1="50" x2="670" y1="90" y2="90" stroke="#111" stroke-width="1.5"/><line x1="${X(pMid)}" x2="${X(pMid)}" y1="36" y2="116" stroke="#111" stroke-dasharray="4 3"/><text x="${X(pMid)}" y="26" text-anchor="middle">原始 Mid ${pMid.toFixed(3)}</text><circle cx="${X(p)}" cy="90" r="7" fill="${inside ? '#111' : '#fff'}" stroke="#000" stroke-width="2.5"/><text x="${X(p)}" y="136" text-anchor="middle" font-weight="600">修後 ${p.toFixed(4)}</text><text x="${X(pBid) - 6}" y="60" text-anchor="end">Bid ${pBid.toFixed(3)}</text><text x="${X(pAsk) + 6}" y="60">Ask ${pAsk.toFixed(3)}</text></svg>`;
-  }
-  document.getElementById('r-niv').addEventListener('input', updPrice);
-  secR.querySelectorAll('[data-iv]').forEach(b => b.addEventListener('click', () => { document.getElementById('r-niv').value = b.dataset.iv; updPrice(); }));
-  updPrice();
-
-  function updConvex() {
-    const m = +document.getElementById('r-mc').value, cost = 15 - 2 * m, ok = cost >= -1e-10;
-    document.getElementById('r-mc-out').textContent = m.toFixed(2);
-    document.getElementById('r-cv-ch').innerHTML = chart({
-      series: [{ points: [{ x: 90, y: 12 }, { x: 110, y: 3 }], stroke: '#777', dashed: true, dots: false }, { points: [{ x: 90, y: 12 }, { x: 100, y: m, bad: !ok, selected: true }, { x: 110, y: 3 }], stroke: '#111' }],
-      xDomain: [88, 112], yDomain: [1, 14], xTicks: [90, 100, 110], formatX: x => x.toFixed(0), formatY: y => y.toFixed(1), xLabel: '履約價 K', yLabel: 'Call 價格 C(K)'
-    });
-    document.getElementById('r-cv-res').innerHTML = `兩端平均 = (12 + 3)/2 = <b>7.50</b>｜目前 C(100) = <b>${m.toFixed(2)}</b><br>蝶式價差 12 − 2×${m.toFixed(2)} + 3 = <b>${cost.toFixed(2)}</b>（<b>${ok ? '符合凸性條件' : '違反凸性：中間高於兩端連線'}</b>）`;
-  }
-  document.getElementById('r-mc').addEventListener('input', updConvex);
-  updConvex();
-
-  /* ==================== SECTION 3: EMPIRICAL RESULTS & LIMITATIONS ==================== */
-  document.getElementById('sec-results').innerHTML = `
-    <p class="note">資料區間：期權鏈 2016-01 至 2026-09（ThetaData 日終報價、16:00 官方未調整收盤價、FRED 國庫券殖利率曲線、Yahoo Finance 離散股利）；實證數字與 <code>Docs/report/submit_v1.md</code> 及簡報附錄 A4 一致。</p>
-    <h2>1. 期權鏈清洗設定與兩項實作修正</h2>
-    <div class="grid2">
-      <div>
-        <table>
-          <thead><tr><th>過濾項目</th><th>正式設定（接真實資料前已固定）</th></tr></thead>
-          <tbody>
-            <tr><td>流動性</td><td>未平倉量 ≥ 10、成交量 ≥ 1</td></tr>
-            <tr><td>相對買賣價差</td><td>(Ask − Bid) / Mid ≤ 0.40</td></tr>
-            <tr><td>價格下限</td><td>Mid ≥ 0.10 美元</td></tr>
-            <tr><td>剩餘期間 / 價性</td><td>0.0192 ≤ τ ≤ 1.1 年；−0.5 ≤ k ≤ +0.5</td></tr>
-            <tr><td>反解 IV 範圍</td><td>0.02 ≤ IV ≤ 2.0（與形狀檢核 C4 的 0.01–3.00 分開）</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div>
-        <table>
-          <thead><tr><th>研究過程中發現並修正的實作錯誤</th><th>修正前 → 修正後之關鍵變化</th></tr></thead>
-          <tbody>
-            <tr><td><strong>到期日混合修正（D9）</strong><br><span class="note">原實作把搜尋半徑內所有到期日併入同一條 smile；改為每期限桶只取最接近桶中心的單一到期日。</span></td><td>SPY <code>g</code> 違規 <b>1,947 → 558</b>；QQQ <b>1,011 → 390</b>；GLD <b>161 → 90</b>。<br>SPY <code>cubic</code> 最大插值 IV <b>314.16 → 1.17</b>（原極端過衝主要來自混合到期日）。</td></tr>
-            <tr><td><strong>股利排程修正（D10）</strong><br><span class="note">修正資料末日後除息日堆疊、QQQ 除息日規則與 2027-06 休市日挪動（GLD 不配息不受影響）。</span></td><td>SPY <code>g</code> 違規 <b>558 → 483</b>（2026 年 <b>89 → 17</b>）；QQQ <b>390 → 404</b>。<br>SPY 疫情窗比值上升源自平靜期違規減半（165 → 90）。</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <h2>2. 蝶式檢核判準對照：舊凸性 (w″ ≥ 0) vs Durrleman 條件 (g ≥ 0)</h2>
-    <div class="grid2">
-      <div>
-        <table>
-          <thead><tr><th>SPY 正式 linear（可評分格點 109,683）</th><th>格點數</th><th>占可評分格點</th></tr></thead>
-          <tbody>
-            <tr><td>兩判準皆標記</td><td>483</td><td>0.44%</td></tr>
-            <tr><td>僅舊凸性標記（g ≥ 0）</td><td>14,746</td><td>13.44%</td></tr>
-            <tr><td>僅 g 標記（舊凸性漏抓）</td><td>0</td><td>0.00%</td></tr>
-          </tbody>
-        </table>
-        <p class="note">舊凸性標記 15,229 格中，未被 <code>g</code> 標記比例：SPY <b>96.8%</b>、QQQ <b>97.2%</b>、GLD <b>97.1%</b>。於 <code>cubic</code> 對照曲面上仍有少數凸卻 <code>g &lt; 0</code> 之格點（SPY 2、QQQ 3、GLD 3）。</p>
-      </div>
-      <div>
-        <svg class="chart" viewBox="0 0 560 140" role="img" aria-label="判準違規占比對照長條圖">
-          <text x="10" y="24" font-weight="600">SPY 正式 linear 違規占比對照（分母 = 109,683）</text>
-          <text x="10" y="58">舊凸性 (15,229)</text><rect x="145" y="44" width="320" height="18" fill="#888"/><text x="472" y="58" font-weight="600">13.88%</text>
-          <text x="10" y="96">Durrleman g&lt;0 (483)</text><rect x="145" y="82" width="11" height="18" fill="#111"/><text x="163" y="96" font-weight="600">0.44%</text>
-          <text x="10" y="128" fill="#555">w″ 僅為 g(k) 中之一項，既非 g ≥ 0 之必要亦非充分條件。</text>
-        </svg>
-      </div>
-    </div>
-
-    <h2>3. 修復前後對照與移除平滑步驟比較（正式 linear）</h2>
-    <table>
-      <thead><tr><th>市場</th><th>蝶式 g 違規（修前 → 修後）</th><th>日曆違規（修前 → 修後）</th><th>修改格點比例（含空格分母）</th><th>修改格 |ΔIV| 中位數</th></tr></thead>
-      <tbody>
-        <tr><td>SPY</td><td>483 → <b>2</b></td><td>21 → <b>0</b></td><td>1.24%</td><td>0.00287</td></tr>
-        <tr><td>QQQ</td><td>404 → <b>0</b></td><td>14 → <b>0</b></td><td>0.98%</td><td>0.00379</td></tr>
-        <tr><td>GLD</td><td>90 → <b>0</b></td><td>2 → <b>0</b></td><td>0.11%</td><td>0.00447</td></tr>
-      </tbody>
-    </table>
-    <p class="note">SPY 移除平滑對照：加回 2D 高斯平滑步驟後，修復殘餘由 <b>2</b> 升至 <b>2,979</b>（已依 D6 移除）。因 GCM 投影目標為凸集而非 <code>{g ≥ 0}</code>，修復後仍須重驗。</p>
-
-    <h2>4. 跨市場覆蓋率、同期壓力對照與建構敏感度</h2>
-    <div class="grid2">
-      <div>
-        <table>
-          <thead><tr><th>市場</th><th>空格率</th><th>可評分格點</th><th>Smile 節點中位數*</th><th>全期 g 違規率</th></tr></thead>
-          <tbody>
-            <tr><td>SPY</td><td>26.9%</td><td>109,683</td><td>52</td><td>0.44% (483)</td></tr>
-            <tr><td>QQQ</td><td>35.5%</td><td>94,597</td><td>32</td><td>0.43% (404)</td></tr>
-            <tr><td>GLD</td><td>59.7%</td><td>48,246</td><td>16</td><td>0.19% (90)</td></tr>
-          </tbody>
-        </table>
-        <p class="note">* 每格所屬 smile 之有效插值節點數（以格點加權取中位數）。因空格率差異大，各市場違規率不直接跨市場比高低。</p>
-      </div>
-      <div>
-        <table>
-          <thead><tr><th>市場</th><th>平靜期 vs COVID 違規率</th><th>COVID 比值 [95% 區間]</th><th>深度比</th><th>與波動率指數 Spearman</th></tr></thead>
-          <tbody>
-            <tr><td>SPY</td><td>0.23% vs 4.15%</td><td><b>18.03×</b> [11.63, 35.15]</td><td>5.99×</td><td>+0.309 [+0.216, +0.391]</td></tr>
-            <tr><td>QQQ</td><td>0.42% vs 2.41%</td><td><b>5.70×</b> [1.03, 14.37]</td><td>3.38×</td><td>+0.197 [+0.128, +0.267]</td></tr>
-            <tr><td>GLD</td><td>0.40% vs 0.18%</td><td>† 0.46× [0.00, 1.30]</td><td>1.12×†</td><td>+0.049 [−0.010, +0.105]</td></tr>
-          </tbody>
-        </table>
-        <p class="note">† GLD 於 COVID 窗僅 3 個違規，區間涵蓋 1。上表為同期關聯，不是領先指標。</p>
-      </div>
-    </div>
-    <table>
-      <thead><tr><th>建構與差分尺度敏感度（事後探索，非盲）</th><th>SPY 違規數</th><th>QQQ 違規數</th><th>GLD 違規數</th><th>說明</th></tr></thead>
-      <tbody>
-        <tr><td>正式曲面（預先登錄基準，0.05 格距）</td><td>483</td><td>404</td><td>90</td><td>假設遠期價（國庫券＋離散股利）＋期限補值</td></tr>
-        <tr><td>平價隱含遠期曲面（事後，0.05 格距）</td><td>247</td><td>211</td><td>25</td><td>減少主要落在價平賣權切換買權處，成因仍分不開</td></tr>
-        <tr><td>平價隱含遠期且不補值曲面（事後，0.05 格距）</td><td>133</td><td>137</td><td>14</td><td>再排除期限補值接縫</td></tr>
-        <tr><td>正式曲面放大差分間隔至 0.10</td><td>19</td><td>20</td><td>0</td><td>違規數屬局部差分尺度上的現象</td></tr>
-      </tbody>
-    </table>
-    <p class="note">在三種主要建構下（兩端違規皆 ≥ 30 且區間不含 1／0）都站得住的同期關聯，僅 SPY 2022 年窗、SPY 自身壓力日及 SPY／QQQ 與波動率指數的正等級相關（兩個疫情窗在部分建構下不足 30 個，不列入）。</p>
-
-    <h2>5. 專案三子問題總結與研究限制</h2>
-    <table>
-      <thead><tr><th>研究子問題</th><th>核心實證結果（附限定範圍）</th></tr></thead>
-      <tbody>
-        <tr><td>子問題一：歷史資訊預測未來 21 日 RV²</td><td>開發期調參 LightGBM RMSE <b>0.00405</b> vs HAR 形式基準 <b>0.00415</b>（改善量 95% 區間 [−1.94e−04, +6.51e−04] 涵蓋 0）；前瞻門檻 R1 F1 <b>0.235</b> 低於 HAR <b>0.352</b>（測試窗內事後排序 E0 F1 0.396 非前瞻預警）；HAR 加 IV proxy RMSE <b>0.00393</b>（區間不含 0）。</td></tr>
-        <tr><td>子問題二：曲面形狀失序之同期關聯</td><td>正式曲面 0.05 格距下 SPY、QQQ 違規隨市場壓力升高、GLD 測不到；違規數對遠期價假設與補值接縫高度敏感，不能當成市場失序的直接讀數，亦不是領先指標。</td></tr>
-        <tr><td>子問題三：曲面預測與形狀特徵增量</td><td>SPY h=21 基本模型對「曲面不動」之 LightGBM skill 為 <b>−0.445</b> [−0.869, −0.137]；形狀特徵在預先登錄配方下未測到可與時間位移安慰劑對照區分的增量（不代表證明沒有增量）。</td></tr>
-      </tbody>
-    </table>
-    <ul class="note" style="padding-left:18px;margin-top:8px">
-      <li>有限格點版 <code>g</code> 不檢查右尾極限條件，屬形狀合理性／無套利啟發式檢核，不宣稱完整的金融數學證明。</li>
-      <li>SPY、QQQ、GLD 期權為美式且含股利，歐式 BS 反解為近似；平價隱含遠期價同時吸收融資利率差、股利投影、提前履約與 16:00／16:15 時差，成因無法分離。</li>
-      <li>本研究聚焦於風險指標的預測與驗證，不建模交易摩擦與可交易性因素。</li>
-    </ul>`;
-
-  /* ==================== SECTION 4: ARCHITECTURE & WALK-FORWARD ==================== */
-  const secP = document.getElementById('sec-pipeline');
-  const nodes = [
-    { id: 'history', x: 20, y: 50, w: 185, h: 66, title: '日收盤資料', sub: '調整後收盤價、VIX、量', badge: 'Lane A｜資料', in: 'SPY／QQQ／GLD 調整後收盤價、波動率指數與成交量。', proc: '對齊交易日並計算對數報酬；與期權合約管線分離。', out: '日資料表與共同日期索引。', files: [['src/ingest/pipeline.py', '日資料管線'], ['src/labels.py', 'compute_log_return']], code: 'r = np.log(adj_close / adj_close.shift(1))', note: '報酬使用調整後價格；計算期權遠期價時使用 16:00 未調整收盤價。' },
-    { id: 'features', x: 255, y: 50, w: 195, h: 66, title: '54 個歷史特徵', sub: '僅用時間 t 以前資訊', badge: 'Lane A｜特徵', in: '第 t 日收盤時已知之日資料。', proc: '計算 5/10/21/63 日窗口之過去波動、報酬統計、VIX 動態與成交量特徵；滾動特徵經 _safe_shift。', out: 'build_model_features() 回傳之 54 欄特徵表。', files: [['src/features.py', 'build_model_features / _safe_shift']], code: 'rv2 = _safe_shift(r_sq.rolling(window=w, min_periods=w).sum())', note: 'VRP_21 含未來 21 日報酬，永遠不得作為特徵；54 欄中僅 VIX 群組來自單一 VIX 序列。' },
-    { id: 'rv', x: 505, y: 50, w: 195, h: 66, title: '預測未來 RV²', sub: '目標：未來 21 日報酬平方和', badge: 'Lane A｜預測任務 1', in: '歷史特徵 X 與訓練段之未來 21 日已實現變異數 RV2_21。', proc: '五折 expanding walk-forward＋21 日 embargo 驗證，對照 HAR 形式基準與 HAR_IV。', out: '未來 21 日 RV2_21 預測值。', files: [['src/labels.py', 'compute_realized_variance'], ['src/models.py', 'run_walk_forward'], ['src/splits.py', 'WalkForwardSplit']], code: 'rv2 = r_sq.rolling(window=horizon, min_periods=horizon).sum().shift(-horizon)', note: '預測目標僅為未來 RV²，由當期 proxy 相減得出風險指標估計。' },
-    { id: 'vrp', x: 755, y: 50, w: 185, h: 66, title: '形成 VRP 估計', sub: 'IV² proxy − 預測 RV²', badge: 'Lane A｜派生指標', in: '當期 VIX 換算之 IV² proxy 與預測 RV²。', proc: '以 IV2_21 減去預測 RV² 形成事前 VRP 估計（事後研究欄位為減實際 RV²）。', out: '研究導向之風險狀態指標。', files: [['src/features.py', 'compute_implied_variance / compute_vrp']], code: 'IV2_proxy = (VIX_t / 100) ** 2 * (21 / 252)\nVRP_estimate = IV2_proxy - predicted_RV2_21', note: 'VIX proxy 為 30 日年化波動近似，並非完整期權隱含曲面。' },
-    { id: 'quotes', x: 20, y: 200, w: 160, h: 66, title: '逐合約報價', sub: 'Bid / Ask / OI / 到期日', badge: 'Lane B｜期權鏈', in: 'ThetaData 2016-01 至 2026-09 日終合約報價與未平倉量。', proc: '正規化欄位與日期，接上 16:00 官方未調整標的收盤價。', out: '合約級期權鏈（SPY／QQQ／GLD）。', files: [['src/options/loader.py', 'load_thetadata / _normalize_thetadata']], code: 'mid = (bid + ask) / 2', note: '實證資料涵蓋 2016-01 至 2026-09 之 SPY、QQQ 與 GLD 日終鏈。' },
-    { id: 'iv', x: 210, y: 200, w: 160, h: 66, title: '清洗與 IV 反解', sub: '利率曲線＋離散股利', badge: 'Lane B｜前處理', in: '合約中價、履約價、剩餘期間、FRED 利率曲線與離散股利。', proc: '依固定規則過濾流動性與價差，計算 k = ln(K/F) 並以歐式 BS 反解 IV。', out: '清洗後合約之 k、IV、τ 與來源標記。', files: [['src/options/cleaning.py', 'clean_chain / compute_derived_fields'], ['src/options/greeks.py', 'bs_iv']], code: 'mask = (df["bid"] > 0) & (df["ask"] > df["bid"]) & (df["strike"] > 0)', note: '三檔 ETF 期權為美式，歐式反解屬近似（於平價診斷中揭露）。' },
-    { id: 'grid', x: 400, y: 200, w: 160, h: 66, title: '原始格點曲面', sub: '單一到期日、線性內插', badge: 'Lane B｜曲面建構', in: '清洗後合約之 k 與 IV。', proc: '每日每桶取最近單一到期日（D9），沿 k 對 IV 線性內插；期限方向於 w 空間補內部缺格，兩端不外插。', out: '8×12（75 生效窗格）原始未修復曲面。', files: [['src/surface/grid.py', 'select_nearest_expiry'], ['src/surface/interpolate.py', 'build_surface']], code: 'iv_out = np.interp(m_grid, m_raw, iv_raw, left=np.nan, right=np.nan)', note: '缺格保持 NaN；僅有值且含雙側鄰點者進入 g 檢核分母。' },
-    { id: 'checks', x: 590, y: 200, w: 160, h: 66, title: '形狀檢核', sub: 'C1 日曆 / C2 Durrleman', badge: 'Lane B｜啟發式檢核', in: '原始曲面之 w = IV²τ 與 IV。', proc: '檢查固定 k 之期限非遞減（C1）與固定 τ 之三點差分 g(k) ≥ 0（C2）。', out: '逐格違規標記、深度與每日摘要。', files: [['src/surface/shape_check.py', 'check_calendar / durrleman_g_grid / run_all_checks']], code: 'g = (1.0 - k * wp / (2.0 * wc)) ** 2 - (wp ** 2 / 4.0) * (1.0 / wc + 0.25) + wpp / 2.0', note: '屬形狀合理性／無套利啟發式檢核；結果對格距 0.05 與遠期價敏感。' },
-    { id: 'repair', x: 780, y: 200, w: 160, h: 66, title: '修復與複驗', sub: 'C4→C1→GCM→重驗', badge: 'Lane B｜派生曲面', in: '原始曲面與檢核標記。', proc: '裁剪、期限保序、僅對 C2 標記 smile 做 GCM 凸包投影，最後以 g 重驗（無平滑步驟）。', out: '修後曲面、改動統計與殘餘標記。', files: [['src/surface/repair.py', 'repair_surface / repair_calendar / repair_butterfly']], code: 'df, entries = repair_clip(df, config.iv_min, config.iv_max)', note: 'GCM 投影對象為凸集非 {g ≥ 0}；下游預測任務不讀取修後曲面。' },
-    { id: 'state', x: 295, y: 350, w: 195, h: 66, title: '當日曲面狀態', sub: '座標＋8 項狀態特徵', badge: 'Lane C｜Model A 輸入', in: '當日原始未修復曲面。', proc: '萃取格點 (k, τ, w) 與價平水準、偏斜、期限斜率及有效格數。', out: '11 欄曲面狀態特徵，併入 54 欄歷史特徵（共 65 欄）。', files: [['src/surface/forecast.py', 'daily_surface_state / STATE_FEATURES']], code: 'COORD_FEATURES = ["cell_m", "cell_tau", "cell_w"]', note: '嚴格取自未修復曲面，確保不改動被觀測狀態。' },
-    { id: 'shape', x: 525, y: 350, w: 195, h: 66, title: '7 個形狀特徵', sub: '違規深度、個數、日曆項', badge: 'Lane C｜Model B 追加', in: '當日原始曲面之形狀檢核摘要。', proc: '彙總 3 個深度欄、3 個個數／比例欄與 1 個日曆違規欄。', out: 'Model B 於 A 基礎上追加 7 欄（共 72 欄）。', files: [['src/surface/forecast.py', 'daily_shape_features / SHAPE_FEATURES']], code: 'SHAPE_FEATURES = SHAPE_DEPTH_FEATURES + SHAPE_COUNT_FEATURES + SHAPE_OTHER_FEATURES', note: '在預先登錄配方下，Model B 相對 Model A 未測到可與時間位移安慰劑對照區分的增量（不代表證明無增量）。' },
-    { id: 'dw', x: 755, y: 350, w: 185, h: 66, title: '預測曲面變化 Δw', sub: 'w(t+h) − w(t)', badge: 'Lane C｜預測任務 2', in: '歷史特徵＋當日曲面狀態（B 再加形狀欄）。', proc: '以交易日曆對齊 t+h 同座標格點，按日為單位做五折 walk-forward（embargo = h）。', out: '格點 Δw 預測與相對「曲面不動」之 skill。', files: [['src/surface/forecast.py', 'build_forecast_frame / date_folds']], code: 'long["dw"] = long["w_target"] - long["cell_w"]\nlong["weight"] = 1.0 / per_day', note: 't+h 日缺曲面時保持缺值，不以相鄰日替代。' }
-  ];
-  secP.innerHTML = `
-    <h2>1. 三條相連研究管線與原始碼對照（點擊節點檢視）</h2>
-    <div class="tbl-scroll box" style="padding:8px">
-      <svg viewBox="0 0 960 445" style="min-width:860px;width:100%;height:auto" role="img" aria-label="C802 系統資料流架構圖">
-        <defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#111"/></marker></defs>
-        <rect x="8" y="10" width="944" height="122" fill="#fafafa" stroke="#ccc"/>
-        <rect x="8" y="158" width="944" height="124" fill="#fafafa" stroke="#ccc"/>
-        <rect x="275" y="308" width="677" height="124" fill="#fafafa" stroke="#ccc"/>
-        <text x="18" y="32" font-size="12" font-weight="700" fill="#333">A｜日資料管線：歷史特徵 → 未來 21 日 RV² → VRP 估計</text>
-        <text x="18" y="180" font-size="12" font-weight="700" fill="#333">B｜期權曲面管線：逐合約報價 → 清洗反解 → 格點建構 → 啟發式形狀檢核與修復</text>
-        <text x="290" y="330" font-size="12" font-weight="700" fill="#333">C｜曲面預測管線（D7）：原始曲面狀態 ＋ 形狀特徵 → 預測 Δw</text>
-        <g fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#arr)">
-          <path d="M205 83 H248"/><path d="M450 83 H498"/><path d="M700 83 H748"/>
-          <path d="M180 233 H203"/><path d="M370 233 H393"/><path d="M560 233 H583"/><path d="M750 233 H773"/>
-          <path d="M480 266 V298 H392 V343"/><path d="M670 266 V298 H622 V343"/>
-          <path d="M490 383 H510 V426 H847 V421"/><path d="M720 383 H748"/>
-          <path stroke-dasharray="5 4" d="M352 116 V145 H192 V426 H738 V370 H748"/>
-        </g>
-        <text x="206" y="405" font-size="11" fill="#555">54 個歷史特徵</text>
-        ${nodes.map(n => `<g class="p-node" data-node="${n.id}" tabindex="0" role="button"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"/><text x="${n.x + n.w / 2}" y="${n.y + 27}" text-anchor="middle" font-weight="600">${n.title}</text><text class="sub" x="${n.x + n.w / 2}" y="${n.y + 47}" text-anchor="middle">${n.sub}</text></g>`).join('')}
-      </svg>
-    </div>
-    <div class="box" id="p-detail" aria-live="polite"></div>
-
-    <h2>2. Expanding Walk-Forward 驗證與 Embargo 隔離機制（杜絕 Look-Ahead Bias）</h2>
-    <p class="note">特徵僅使用時間 t 及以前之資訊；驗證採依時間往前滾動（walk-forward），訓練段與測試段之間強制保留與預測期間等長之 embargo（h = 21 或 5 日），確保最後一筆訓練樣本之標籤窗口不跨入測試期。</p>
-    <div class="bar" style="justify-content:space-between">
-      <div class="bar" style="margin:0">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-fold="${n}" aria-pressed="${n === 1}">Fold ${n}</button>`).join('')}</div>
-      <label>目標任務 <select id="p-target"><option value="rv">未來 21 日 RV²</option><option value="dw">未來曲面變化 Δw</option></select></label>
-    </div>
-    <div class="tbl-scroll"><div class="tline" id="p-tline"></div></div>
-    <div class="legend"><span>■ 訓練集</span><span>░ Embargo (21 日)</span><span>□ 測試集</span><span>· 尚未使用</span></div>
-    <div class="box" id="p-fdet" aria-live="polite"></div>`;
-
-  function selNode(id) {
-    const n = nodes.find(x => x.id === id); if (!n) return;
-    secP.querySelectorAll('.p-node').forEach(el => el.classList.toggle('active', el.dataset.node === id));
-    document.getElementById('p-detail').innerHTML = `
-      <div class="bar" style="justify-content:space-between;margin-top:0"><strong>${esc(n.badge)} — ${esc(n.title)}</strong><span class="mono">快照 ${repoCommit.slice(0, 7)}</span></div>
-      <div class="grid2">
-        <dl class="kv" style="margin:0">
-          <div><dt>輸入</dt><dd style="font-weight:400;text-align:right;max-width:78%">${esc(n.in)}</dd></div>
-          <div><dt>處理</dt><dd style="font-weight:400;text-align:right;max-width:78%">${esc(n.proc)}</dd></div>
-          <div><dt>輸出</dt><dd style="font-weight:400;text-align:right;max-width:78%">${esc(n.out)}</dd></div>
-        </dl>
-        <div>
-          <pre style="margin-top:0">${esc(n.code)}</pre>
-          <div class="note" style="margin:0">${n.files.map(([f, fn]) => `<code>${esc(f)}</code> (${esc(fn)})`).join(' · ')}</div>
-        </div>
-      </div>
-      <div class="status" style="margin-bottom:0">${esc(n.note)}</div>`;
-  }
-  secP.querySelectorAll('[data-node]').forEach(el => {
-    el.addEventListener('click', () => selNode(el.dataset.node));
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selNode(el.dataset.node); } });
-  });
-  selNode('grid');
-
-  let pFold = 1;
-  function updSplit() {
-    const trEnd = 100 + (pFold - 1) * 20 - 21, gapEnd = trEnd + 21, teEnd = gapEnd + 20, tgt = document.getElementById('p-target').value;
-    const segs = [{ cls: 't-tr', n: trEnd, txt: `訓練 1–${trEnd}` }, { cls: 't-gap', n: 21, txt: '21' }, { cls: 't-te', n: 20, txt: '測試 20' }, { cls: 't-fu', n: 200 - teEnd, txt: '' }];
-    document.getElementById('p-tline').innerHTML = segs.filter(s => s.n > 0).map(s => `<div class="${s.cls}" style="width:${s.n / 2}%">${s.txt}</div>`).join('');
-    secP.querySelectorAll('[data-fold]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fold) === pFold)));
-    document.getElementById('p-fdet').innerHTML = `
-      <b>Fold ${pFold} 範圍（200 日示意時間軸）：</b>訓練起始日 <code>1–${trEnd}</code> ｜ Embargo 起始日 <code>${trEnd + 1}–${gapEnd}</code> ｜ 測試起始日 <code>${gapEnd + 1}–${teEnd}</code><br>
-      <span class="note">最後一筆訓練樣本起點為第 <b>${trEnd}</b> 日，${tgt === 'rv' ? `其 RV² 標籤加總第 <b>${trEnd + 1}–${gapEnd}</b> 日報酬平方` : `其 Δw 標籤比較第 <b>${gapEnd}</b> 日與第 <b>${trEnd}</b> 日之總變異數`}；第一筆測試樣本自第 <b>${gapEnd + 1}</b> 日開始，兩者無重疊報酬視窗。</span>`;
-  }
-  secP.querySelectorAll('[data-fold]').forEach(b => b.addEventListener('click', () => { pFold = Number(b.dataset.fold); updSplit(); }));
-  document.getElementById('p-target').addEventListener('change', updSplit);
-  updSplit();
-
-  /* ==================== ROUTING & INIT ==================== */
-  const secs = ['surface', 'repair', 'results', 'pipeline'];
-  function route() {
-    const h = location.hash.slice(1);
-    const active = secs.includes(h) ? h : 'surface';
-    secs.forEach(s => { document.getElementById('sec-' + s).hidden = s !== active; });
-    document.querySelectorAll('nav a[data-nav]').forEach(a => {
-      if (a.dataset.nav === active) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-    if (active === 'surface') requestAnimationFrame(updateS);
-  }
-  window.addEventListener('hashchange', route);
-  route();
-})();
+  update();
 </script>
 </body>
 </html>
